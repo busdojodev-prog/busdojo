@@ -1,0 +1,63 @@
+{
+  "id": "nucleo-g474re",
+  "src": "/boards/nucleo-g474re-photo.jpg",
+  "w": 1000,
+  "h": 1266,
+  "boxes": [
+    {
+      "id": "CN7",
+      "label": "CN7",
+      "x": 9,
+      "y": 510,
+      "w": 72,
+      "h": 722,
+      "kind": "morpho"
+    },
+    {
+      "id": "CN10",
+      "label": "CN10",
+      "x": 881,
+      "y": 514,
+      "w": 81,
+      "h": 715,
+      "kind": "morpho"
+    },
+    {
+      "id": "CN6",
+      "label": "CN6",
+      "x": 100,
+      "y": 654,
+      "w": 35,
+      "h": 308,
+      "kind": "power"
+    },
+    {
+      "id": "CN8",
+      "label": "CN8",
+      "x": 98,
+      "y": 998,
+      "w": 30,
+      "h": 237,
+      "kind": "analog"
+    },
+    {
+      "id": "CN5",
+      "label": "CN5",
+      "x": 816,
+      "y": 520,
+      "w": 44,
+      "h": 386,
+      "kind": "can"
+    },
+    {
+      "id": "CN9",
+      "label": "CN9",
+      "x": 818,
+      "y": 920,
+      "w": 42,
+      "h": 325,
+      "kind": "uart"
+    }
+  ],
+  "savedAt": "2026-11-29T00:34:57.913Z"
+}

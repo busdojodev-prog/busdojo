@@ -1,0 +1,71 @@
+{
+  "id": "nucleo-g474re",
+  "name": "NUCLEO-G474RE",
+  "mcu": "STM32G474RET6",
+  "package": "LQFP64",
+  "source": "UM2505 Rev 7, Table 15 (ARDUINO connectors pinout)",
+  "left": [
+    { "pin": "D0",  "mcu": "PA3",  "type": "uart",   "af": "USART2_RX", "conn": "CN9", "connPin": 1,  "note": "ST-Link VCP (COM3)" },
+    { "pin": "D1",  "mcu": "PA2",  "type": "uart",   "af": "USART2_TX", "conn": "CN9", "connPin": 2,  "note": "ST-Link VCP (COM3)" },
+    { "pin": "D2",  "mcu": "PA10", "type": "gpio",   "af": "I/O",       "conn": "CN9", "connPin": 3 },
+    { "pin": "D3",  "mcu": "PB3",  "type": "gpio",   "af": "TIM2_CH2",  "conn": "CN9", "connPin": 4 },
+    { "pin": "D4",  "mcu": "PB5",  "type": "gpio",   "af": "I/O",       "conn": "CN9", "connPin": 5 },
+    { "pin": "D5",  "mcu": "PB4",  "type": "gpio",   "af": "TIM3_CH1",  "conn": "CN9", "connPin": 6 },
+    { "pin": "D6",  "mcu": "PB10", "type": "gpio",   "af": "TIM2_CH3",  "conn": "CN9", "connPin": 7 },
+    { "pin": "D7",  "mcu": "PA8",  "type": "gpio",   "af": "I/O",       "conn": "CN9", "connPin": 8 },
+    { "pin": "D8",  "mcu": "PA9",  "type": "gpio",   "af": "I/O",       "conn": "CN5", "connPin": 1 },
+    { "pin": "D9",  "mcu": "PC7",  "type": "gpio",   "af": "TIM3_CH2",  "conn": "CN5", "connPin": 2 },
+    { "pin": "D10", "mcu": "PB6",  "type": "gpio",   "af": "TIM4_CH1",  "conn": "CN5", "connPin": 3 },
+    { "pin": "D11", "mcu": "PA7",  "type": "gpio",   "af": "SPI1_MOSI", "conn": "CN5", "connPin": 4 },
+    { "pin": "D12", "mcu": "PA6",  "type": "gpio",   "af": "SPI1_MISO", "conn": "CN5", "connPin": 5 },
+    { "pin": "D13", "mcu": "PA5",  "type": "gpio",   "af": "SPI1_SCK / LED LD2", "conn": "CN5", "connPin": 6 },
+    { "pin": "D14", "mcu": "PB9",  "type": "can",    "af": "FDCAN1_TX", "conn": "CN5", "connPin": 9,  "note": "AF9" },
+    { "pin": "D15", "mcu": "PB8",  "type": "can",    "af": "FDCAN1_RX", "conn": "CN5", "connPin": 10, "note": "AF9" },
+    { "pin": "A0",  "mcu": "PA0",  "type": "analog", "af": "ADC12_IN1", "conn": "CN8", "connPin": 1 },
+    { "pin": "A1",  "mcu": "PA1",  "type": "analog", "af": "ADC12_IN2", "conn": "CN8", "connPin": 2 },
+    { "pin": "A2",  "mcu": "PA4",  "type": "analog", "af": "ADC2_IN17", "conn": "CN8", "connPin": 3 },
+    { "pin": "A3",  "mcu": "PB0",  "type": "analog", "af": "ADC1_IN15", "conn": "CN8", "connPin": 4 },
+    { "pin": "A4",  "mcu": "PC1",  "type": "analog", "af": "ADC12_IN7", "conn": "CN8", "connPin": 5 },
+    { "pin": "A5",  "mcu": "PC0",  "type": "analog", "af": "ADC12_IN6", "conn": "CN8", "connPin": 6 }
+  ],
+  "right": [
+    { "pin": "VIN",  "mcu": "VIN",  "type": "power", "af": "7-12V", "conn": "CN6", "connPin": 8 },
+    { "pin": "5V",   "mcu": "5V",   "type": "power", "af": "出力 5V", "conn": "CN6", "connPin": 5 },
+    { "pin": "3V3",  "mcu": "3V3",  "type": "power", "af": "出力 3.3V", "conn": "CN6", "connPin": 4 },
+    { "pin": "GND",  "mcu": "GND",  "type": "gnd",   "af": "", "conn": "CN6", "connPin": 6 },
+    { "pin": "GND",  "mcu": "GND",  "type": "gnd",   "af": "", "conn": "CN6", "connPin": 7 },
+    { "pin": "NRST", "mcu": "NRST", "type": "power", "af": "リセット", "conn": "CN6", "connPin": 3 }
+  ],
+  "connectors": [
+    { "id": "CN9", "label": "CN9 (Arduino D0-D7)", "pins": [
+      { "n": 1, "name": "D0", "mcu": "PA3" }, { "n": 2, "name": "D1", "mcu": "PA2" },
+      { "n": 3, "name": "D2", "mcu": "PA10" }, { "n": 4, "name": "D3", "mcu": "PB3" },
+      { "n": 5, "name": "D4", "mcu": "PB5" }, { "n": 6, "name": "D5", "mcu": "PB4" },
+      { "n": 7, "name": "D6", "mcu": "PB10" }, { "n": 8, "name": "D7", "mcu": "PA8" }
+    ]},
+    { "id": "CN5", "label": "CN5 (Arduino D8-D15)", "pins": [
+      { "n": 1, "name": "D8", "mcu": "PA9" }, { "n": 2, "name": "D9", "mcu": "PC7" },
+      { "n": 3, "name": "D10", "mcu": "PB6" }, { "n": 4, "name": "D11", "mcu": "PA7" },
+      { "n": 5, "name": "D12", "mcu": "PA6" }, { "n": 6, "name": "D13", "mcu": "PA5" },
+      { "n": 7, "name": "GND", "mcu": "-" }, { "n": 8, "name": "VREFP", "mcu": "VREF+" },
+      { "n": 9, "name": "D14", "mcu": "PB9" }, { "n": 10, "name": "D15", "mcu": "PB8" }
+    ]},
+    { "id": "CN8", "label": "CN8 (Arduino A0-A5)", "pins": [
+      { "n": 1, "name": "A0", "mcu": "PA0" }, { "n": 2, "name": "A1", "mcu": "PA1" },
+      { "n": 3, "name": "A2", "mcu": "PA4" }, { "n": 4, "name": "A3", "mcu": "PB0" },
+      { "n": 5, "name": "A4", "mcu": "PC1" }, { "n": 6, "name": "A5", "mcu": "PC0" }
+    ]},
+    { "id": "CN6", "label": "CN6 (Arduino 電源)", "pins": [
+      { "n": 1, "name": "NC", "mcu": "-" }, { "n": 2, "name": "IOREF", "mcu": "-" },
+      { "n": 3, "name": "NRST", "mcu": "PG10" }, { "n": 4, "name": "3V3", "mcu": "-" },
+      { "n": 5, "name": "5V", "mcu": "-" }, { "n": 6, "name": "GND", "mcu": "-" },
+      { "n": 7, "name": "GND", "mcu": "-" }, { "n": 8, "name": "VIN", "mcu": "-" }
+    ]}
+  ],
+  "warnings": [
+    "D0/D1 は CN9 の 1/2 番ピン（PA3/PA2）。ST-Link VCP はここに繋がっている。",
+    "D14/D15 は CN5 の 9/10 番ピン（PB9/PB8）。CAN トランシーバはここ。",
+    "CN5 の 7 番は GND、8 番は VREFP。D14/D15 の隣なので間違えやすい。",
+    "5V 出力は ST-Link か USB 給電時のみ。VIN と同時給電しない。"
+  ]
+}

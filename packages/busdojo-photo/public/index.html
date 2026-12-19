@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BusDojo</title>
+<link rel="stylesheet" href="/style.css?v=20261219o">
+<link rel="stylesheet" href="/shell.css?v=20261219o">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>BusDojo<span class="build" id="appVersion" title="BusDojo の版（変更点は CHANGELOG.md）"></span></h1>
+    <div class="pill usb-state" id="live" title="USB につながっている機器（NUCLEO・USB-CAN）を 1.5 秒ごとに調べています"><b>USB検出</b><span id="scanAge">—</span></div>
+    <div class="pill"><b id="counts">BOARD 0 / CAN 0 / COM 0</b></div>
+    <div class="seg" id="viewSeg">
+      <button data-view="photo" class="active">写真</button>
+      <button data-view="program">プログラム</button>
+      <button data-view="dashboard">ダッシュボード</button>
+    </div>
+    <button id="btnSim" class="sim-btn" title="押すとシミュレーションを始めます。シミュレーション中だけ、Node-RED のフローが CAN（USB-CAN・NUCLEO・デモバス）で通信します">▶ シミュレーション</button>
+    <div class="spacer"></div>
+    <button id="btnPopDash" class="shell-btn" hidden title="ダッシュボードで今見ているページを、ブラウザの別のタブで開く">このページを別タブで ↗</button>
+    <button id="btnExport" class="shell-btn" title="選んだタブを、ダッシュボードだけの単体アプリ（exe）にする">exe に書き出す</button>
+    <a class="shell-link" href="/editor/" target="_blank" rel="noopener" title="Node-RED のエディタを別のタブで開く">エディタを別タブで ↗</a>
+  </header>
+
+  <main>
+    <div id="stage" data-view="photo">
+      <div class="photo-wrap">
+        <div class="photo-tools">
+          <button id="btnSavePhoto">配置を保存</button>
+          <button id="btnResetLayout">位置リセット</button>
+          <button id="btnZoomOut">-</button>
+          <span id="photoZoomLabel" class="zoom-label">100%</span>
+          <button id="btnZoomIn">+</button>
+          <span id="photoSaveStatus"></span>
+          <span id="photoSelHint" class="sel-hint"></span>
+        </div>
+        <div id="usbcanHold" class="usbcan-hold" hidden></div>
+        <div id="photoEmpty" class="board-empty" style="display:none">ボード未接続 — USB を刺すと表示されます</div>
+        <div id="photoview" class="boardview"></div>
+      </div>
+      <!-- ピンタブの一覧を作るために裏で描く（表示はしない） -->
+      <div id="topview" class="boardview"></div>
+      <div id="boardview" class="boardview"></div>
+      <iframe id="frame-program" class="shell-frame" title="Node-RED エディタ"></iframe>
+      <iframe id="frame-dashboard" class="shell-frame" title="ダッシュボード"></iframe>
+    </div>
+
+    <aside id="side">
+      <div class="tabs">
+        <button class="active" data-pane="pane-pin">ピン</button>
+        <button data-pane="pane-fw">NUCLEO</button>
+        <button data-pane="pane-json">JSON</button>
+      </div>
+      <div class="pane active" id="pane-pin">
+        <div id="board-meta" class="board-meta">未接続</div>
+        <div id="pin-detail" class="pin-detail">
+          <div class="hint">ピンの一覧です。写真タブで結線しているピンを強調し、右の「結線」に相手を出します（NUCLEO の写真の上のメニューでモジュールを選ぶと出ます）。</div>
+        </div>
+        <div id="board-connectors" class="board-connectors"></div>
+        <div id="board-warnings" class="board-warnings"></div>
+      </div>
+      <div class="pane" id="pane-fw">
+        <div id="fwInfo" class="fw-info">—</div>
+        <button id="btnFwReflash" class="fw-reflash" title="配布用の BusDojo ファームを NUCLEO に書き込み直す">ファームを書き込む</button>
+        <pre id="fwLines" class="fw-lines"></pre>
+      </div>
+      <div class="pane" id="pane-json">
+        <pre id="json"></pre>
+      </div>
+      <!-- 写真で CAN モジュール・USB-CAN を選んだときの情報とピン（wiring.js の renderDevicePane） -->
+      <div class="pane dev-pane" id="pane-dev"></div>
+    </aside>
+  </main>
+</div>
+<div id="pinTip" class="pin-tip"></div>
+<!-- NUCLEO に BusDojo のファームが入っていないとき・古いときに出す（app.js の checkFirmwarePrompt） -->
+<div id="fwDlg" class="xp-back" hidden>
+  <div class="xp-dlg fw-dlg" role="dialog" aria-labelledby="fwDlgTitle">
+    <h2 id="fwDlgTitle">NUCLEO にファームを書き込みますか？</h2>
+    <p id="fwDlgMsg" class="xp-note"></p>
+    <ul class="fw-dlg-notes">
+      <li>書き込みは、NUCLEO の USB ドライブ（<b id="fwDlgDrive">D:</b>）にファームをコピーして行います（30 秒ほど）。</li>
+      <li>NUCLEO の中に入っているプログラムは、BusDojo のファームに置き換わります。</li>
+      <li>書き込みが終わるまで、USB は抜かないでください。</li>
+    </ul>
+    <pre id="fwDlgLog" class="xp-log" hidden></pre>
+    <div class="xp-btns">
+      <span id="fwDlgStatus" class="xp-status"></span>
+      <button id="fwDlgLater">あとで</button>
+      <button id="fwDlgGo" class="xp-primary">書き込む</button>
+    </div>
+  </div>
+</div>
+<div id="exportDlg" class="xp-back" hidden>
+  <div class="xp-dlg" role="dialog" aria-labelledby="xpTitle">
+    <h2 id="xpTitle">exe に書き出す</h2>
+    <p class="xp-note">選んだタブの動きを、そのまま単体のアプリ（exe）にします。起動するとダッシュボードだけが開きます（フローは変えられません）。
+      Node.js や Python が入っていない PC でも動きます。<b>書き出すのは、デプロイ済みのフロー</b>です。</p>
+    <div class="xp-row"><label>入れるタブ</label><div id="xpTabs" class="xp-tabs">読み込み中…</div></div>
+    <div class="xp-row"><label for="xpTitleIn">アプリの名前</label><input id="xpTitleIn" placeholder="例: ECU サンプル"></div>
+    <div class="xp-row"><label for="xpName">ファイル名</label><input id="xpName" placeholder="英数字（例: ecu-emu）" pattern="[A-Za-z0-9._-]+"><span class="xp-ext">.exe</span></div>
+    <div class="xp-row"><label for="xpPanelEdit">パネル</label><label class="xp-chk"><input type="checkbox" id="xpPanelEdit" checked> 自由配置パネルを、exe の画面でも編集・保存できるようにする</label></div>
+    <pre id="xpLog" class="xp-log" hidden></pre>
+    <div class="xp-btns">
+      <span id="xpStatus" class="xp-status"></span>
+      <button id="xpClose">閉じる</button>
+      <button id="xpSave" class="xp-primary" hidden>exe を保存</button>
+      <button id="xpGo" class="xp-primary">書き出す</button>
+    </div>
+  </div>
+</div>
+<script src="/board.js?v=20261219o"></script>
+<script src="/topview.js?v=20261219o"></script>
+<script src="/wiring.js?v=20261219o"></script>
+<script src="/photoview.js?v=20261219o"></script>
+<script src="/app.js?v=20261219o"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+﻿{
+  "modules": [
+    { "id": "sn65hvd230", "file": "/modules/sn65hvd230.json" },
+    { "id": "candlelight", "file": "/modules/candlelight.json" }
+  ]
+}

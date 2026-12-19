@@ -1,0 +1,86 @@
+<script type="text/javascript">
+  RED.nodes.registerType('busdojo-panel', {
+    category: 'dashboard 2',
+    color: 'rgb(119, 198, 204)',
+    defaults: {
+      name: { value: '' },
+      group: { type: 'ui-group', required: true },
+      order: { value: 0 },
+      width: { value: 0, validate: function (v) { return !isNaN(v); } },
+      height: { value: 0, validate: function (v) { return !isNaN(v); } },
+      editable: { value: true },
+      className: { value: '' },
+    },
+    inputs: 1,
+    outputs: 1,
+    icon: 'font-awesome/fa-th-large',
+    paletteLabel: 'panel',
+    label: function () { return this.name || 'パネル'; },
+    oneditprepare: function () {
+      if ($.fn.ffElementSizer) {
+        $("#node-input-size").ffElementSizer({
+          width: '#node-input-width',
+          height: '#node-input-height',
+          group: '#node-input-group',
+        });
+      }
+    },
+  });
+</script>
+
+<script type="text/html" data-template-name="busdojo-panel">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> 名前</label>
+    <input type="text" id="node-input-name" placeholder="パネル">
+  </div>
+  <div class="form-row">
+    <label for="node-input-group"><i class="fa fa-table"></i> グループ</label>
+    <input type="text" id="node-input-group">
+  </div>
+  <div class="form-row">
+    <label><i class="fa fa-object-group"></i> 大きさ</label>
+    <input type="hidden" id="node-input-width">
+    <input type="hidden" id="node-input-height">
+    <button class="editor-button" id="node-input-size"></button>
+    <span style="margin-left:8px;color:#888">0 は自動（グループの幅いっぱい・高さは中身に合わせる）</span>
+  </div>
+  <div class="form-row">
+    <label for="node-input-editable"><i class="fa fa-pencil"></i> 編集</label>
+    <input type="checkbox" id="node-input-editable" style="width:auto;margin:0 6px 0 0">
+    <span>画面の「編集」で部品を置き換え・保存できるようにする</span>
+  </div>
+  <div class="form-row">
+    <label for="node-input-className"><i class="fa fa-code"></i> クラス</label>
+    <input type="text" id="node-input-className" placeholder="（任意）">
+  </div>
+</script>
+
+<script type="text/html" data-help-name="busdojo-panel">
+  <p>ダッシュボードの中で、メーター・グラフ・スイッチなどの部品を<b>自由な位置</b>に置けるパネル。
+     部品の配置と設定は、ダッシュボードの画面で編集して「保存」する（Node-RED のエディタは開かなくてよい）。</p>
+
+  <h3>入力</h3>
+  <dl class="message-properties">
+    <dt>topic <span class="property-type">string</span></dt>
+    <dd>信号名。部品の設定の「信号名」と同じものに値が届く。</dd>
+    <dt>payload <span class="property-type">number | boolean | string | object</span></dt>
+    <dd>値。<code>topic</code> が無く <code>payload</code> がオブジェクトなら、キーを信号名として全部
+        （例 <code>{ rpm: 2400, speed: 40 }</code>）。</dd>
+  </dl>
+
+  <h3>出力</h3>
+  <dl class="message-properties">
+    <dt>topic <span class="property-type">string</span></dt>
+    <dd>操作した部品（スイッチ・ボタン・スライダー）の信号名。</dd>
+    <dt>payload <span class="property-type">boolean | number | string</span></dt>
+    <dd>スイッチは true / false、スライダーは数値、ボタンは設定した値。</dd>
+  </dl>
+
+  <h3>部品</h3>
+  <p>メーター・グラフ（時間の流れ）・数値・LED・スイッチ・ボタン・スライダー・文字。</p>
+
+  <h3>保存先</h3>
+  <p>BusDojo のフォルダの <code>panels/&lt;このノードの id&gt;.json</code>。
+     ふつうの JSON なので、AI に直接書き換えさせてもよい（書き換えると、開いている画面にもすぐ出る）。
+     書き出した exe では、ドキュメント\BusDojo\&lt;アプリ名&gt;\panels に保存し、無ければ書き出したときの配置を使う。</p>
+</script>

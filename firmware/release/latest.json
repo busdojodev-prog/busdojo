@@ -1,0 +1,7 @@
+{
+  "version": "0.4.0",
+  "file": "busdojo-0.4.0.bin",
+  "board": "NUCLEO-G474RE",
+  "bytes": 7684,
+  "sha256": "5fd3579a449247c24852ad674f7b8f45cd5c7bb40b29f3ea76c11b205dad3bd7"
+}

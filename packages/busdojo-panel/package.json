@@ -1,0 +1,25 @@
+{
+  "name": "node-red-dashboard-2-busdojo-panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BusDojo：ダッシュボードの中で、メーター・グラフ・スイッチなどを自由な位置に置いて保存できるパネル",
+  "license": "UNLICENSED",
+  "node-red": {
+    "version": ">=4.0.0",
+    "nodes": {
+      "busdojo-panel": "panel.js"
+    },
+    "plugins": {
+      "busdojo-panel-setup": "plugin.js"
+    }
+  },
+  "node-red-dashboard-2": {
+    "version": "1.0.0",
+    "widgets": {
+      "busdojo-panel": {
+        "output": "busdojo-panel.js",
+        "component": "BusdojoPanel"
+      }
+    }
+  }
+}

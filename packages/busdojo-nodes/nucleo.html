@@ -1,0 +1,70 @@
+<!-- ===================== busdojo-nucleo-in ===================== -->
+<script type="text/javascript">
+  RED.nodes.registerType('busdojo-nucleo-in', {
+    category: 'BusDojo（ハードウェア）',
+    color: '#29B6F6',
+    defaults: { name: { value: '' }, ids: { value: '' } },
+    inputs: 0,
+    outputs: 1,
+    icon: 'serial.svg',
+    paletteLabel: 'nucleo in',
+    outputLabels: ['CAN フレーム'],
+    label: function () { return this.name || (this.ids ? `nucleo in ${this.ids}` : 'nucleo in'); },
+  });
+</script>
+<script type="text/html" data-template-name="busdojo-nucleo-in">
+  <div class="form-row">
+    <label for="node-input-ids"><i class="fa fa-filter"></i> ID</label>
+    <input type="text" id="node-input-ids" placeholder="例: 0x7E0（空なら全部）">
+  </div>
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> 名前</label>
+    <input type="text" id="node-input-name">
+  </div>
+</script>
+<script type="text/html" data-help-name="busdojo-nucleo-in">
+  <p>NUCLEO が CAN で受けたフレームを 1 つずつ出します。形は <code>can in</code> と同じです（<code>msg.source = "nucleo"</code>）。</p>
+  <h3>出力</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd><code>{ id, idHex, ext, rtr, dlc, data }</code>。<code>data</code> は Buffer。</dd>
+    <dt>topic <span class="property-type">string</span></dt>
+    <dd>ID の 16 進表記（例 <code>0x7E0</code>）。</dd>
+  </dl>
+  <h3>制約</h3>
+  <p>標準 ID（11 ビット）だけ。シリアル経由なので 1 秒に 300 フレームくらいまで。たくさん受けるなら USB-CAN の <code>can in</code> を使います。
+  写真タブの確認フレーム（0x5BD）は流しません。</p>
+</script>
+
+<!-- ===================== busdojo-nucleo-out ===================== -->
+<script type="text/javascript">
+  RED.nodes.registerType('busdojo-nucleo-out', {
+    category: 'BusDojo（ハードウェア）',
+    color: '#29B6F6',
+    defaults: { name: { value: '' } },
+    inputs: 1,
+    outputs: 0,
+    icon: 'serial.svg',
+    align: 'right',
+    paletteLabel: 'nucleo out',
+    inputLabels: ['CAN フレーム'],
+    label: function () { return this.name || 'nucleo out'; },
+  });
+</script>
+<script type="text/html" data-template-name="busdojo-nucleo-out">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> 名前</label>
+    <input type="text" id="node-input-name">
+  </div>
+</script>
+<script type="text/html" data-help-name="busdojo-nucleo-out">
+  <p>NUCLEO から CAN フレームを送ります。入力の形は <code>can out</code> と同じです。<b>実際のバスに出ます。</b></p>
+  <h3>入力</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object | array</span></dt>
+    <dd><code>{ id, data }</code>。<code>id</code> は標準 ID（0x7FF まで）、<code>data</code> は 8 バイトまでの配列か Buffer。配列なら全部送ります。</dd>
+  </dl>
+  <h3>条件</h3>
+  <p>NUCLEO のファームが 0.4.0 以降で、机上（bench）か実車送受信（vehicle-tx）で参加（can join）していること。
+  写真タブのプラグインが、NUCLEO が見えたら机上・参加にします。</p>
+</script>

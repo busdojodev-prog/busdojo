@@ -1,0 +1,258 @@
+<!--
+  BusDojo：Node-RED エディタの上の帯に、
+  - 「シミュレーション」ボタン（押すと Node-RED の CAN の通信を始める・止める。/api/sim。シミュレーション中は赤）
+  - USB-CAN をいま誰が使っているか
+  - ハードウェアのノード（can in / can out / nucleo in / nucleo out）を目立たせる（太い枠・影・太字）
+  - ダッシュボードのノードを右クリックしたメニューに「ダッシュボードで開く ↗」（そのページを別タブで開く）
+  - NUCLEO / USB-CAN が USB に見えないとき「未接続」のしるし。あわせて、その機器を使うノード
+    （nucleo in / out、USB-CAN のバスを使う can in / out）を赤っぽく・点線の枠にして、使えないことを見た目で分かるようにする
+  を出す。
+  写真タブが USB-CAN を握っている間（確認フレーム送信中）は、Node-RED の USB-CAN ノードは止まる。
+  状態は /api/firmware の probe（packages/busdojo-photo/plugin.js）から 2 秒ごとに読む。
+-->
+<style>
+  #busdojo-usbcan { display: none; align-items: center; height: 100%; padding: 0 10px; }
+  #busdojo-sim { display: flex; align-items: center; height: 100%; padding: 0 8px; }
+  #busdojo-sim button {
+    font-size: 12px; line-height: 1; padding: 7px 12px; border-radius: 4px; white-space: nowrap; cursor: pointer;
+    font-weight: 700; border: 2px solid #8c96a3; background: #2b3036; color: #e6e9ee;
+  }
+  #busdojo-sim button:hover { border-color: #ff6b6b; }
+  #busdojo-sim button.on { background: #d32f2f; border-color: #ff8a80; color: #fff; animation: busdojo-sim-pulse 1.6s ease-out infinite; }
+  @keyframes busdojo-sim-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,82,82,.75); } 70% { box-shadow: 0 0 0 8px rgba(255,82,82,0); } 100% { box-shadow: 0 0 0 0 rgba(255,82,82,0); } }
+  #busdojo-devs { display: none; align-items: center; gap: 6px; height: 100%; padding: 0 6px; }
+  #busdojo-devs span {
+    font-size: 12px; line-height: 1; padding: 6px 9px; border-radius: 4px; white-space: nowrap; cursor: default;
+    background: #fde2e2; color: #b71c1c; border: 1px solid #e57373; font-weight: 700;
+  }
+  /* パレットの中でも、ハードウェアのノードは太い枠にする */
+  .red-ui-palette-node[data-palette-type^="busdojo-can-"], .red-ui-palette-node[data-palette-type^="busdojo-nucleo-"] {
+    border: 2px solid #1b1b1b !important; font-weight: 700; box-shadow: 0 2px 4px rgba(0,0,0,.35);
+  }
+  #busdojo-usbcan span {
+    font-size: 12px; line-height: 1; padding: 6px 10px; border-radius: 4px; white-space: nowrap;
+    background: #f5c344; color: #3b2c00; font-weight: 600; cursor: default;
+  }
+</style>
+<script type="text/javascript">
+  (function () {
+    let shown = null;
+    let notified = false;
+
+    function badge() {
+      let li = document.getElementById('busdojo-usbcan');
+      if (li) return li;
+      const bar = document.querySelector('#red-ui-header .red-ui-header-toolbar');
+      if (!bar) return null;
+      li = document.createElement('li');
+      li.id = 'busdojo-usbcan';
+      li.innerHTML = '<span title="写真タブで CAN モジュールと USB-CAN を結線している間は、写真タブが USB-CAN で確認フレーム（0x5BD）を送ります。その間、USB-CAN を使う can in / can out は止まります。写真タブを離れると 6 秒以内に戻ります（デモバスは動きます）。">USB-CAN：写真タブが使用中</span>';
+      bar.insertBefore(li, bar.firstChild);
+      return li;
+    }
+
+    async function poll() {
+      let holding = false;
+      try {
+        const r = await fetch('/api/firmware', { cache: 'no-store' });
+        const f = await r.json();
+        holding = !!(f.probe && f.probe.holding);
+      } catch (e) { /* 取れないときは出さない */ }
+      const li = badge();
+      if (!li) return;
+      if (holding !== shown) {
+        li.style.display = holding ? 'flex' : 'none';
+        shown = holding;
+        if (holding && !notified) {
+          notified = true;
+          RED.notify('USB-CAN は写真タブが使用中です（確認フレームを送信中）。USB-CAN を使う can in / can out は、写真タブを離れるまで止まります。', { type: 'warning', timeout: 6000 });
+        }
+        if (!holding) notified = false;
+      }
+    }
+
+    /* ---- NUCLEO / USB-CAN が未接続のとき、使うノードを赤っぽくする ---- */
+    const dev = { nucleo: null, usbcan: null };
+    function usesDevice(n) {
+      if (n.type === 'busdojo-nucleo-in' || n.type === 'busdojo-nucleo-out') return 'nucleo';
+      if (n.type === 'busdojo-can-in' || n.type === 'busdojo-can-out') {
+        const bus = n.bus && RED.nodes.node(n.bus);
+        return bus && bus.iface === 'gs_usb' ? 'usbcan' : null;
+      }
+      return null;
+    }
+    function isHardware(n) {
+      return n.type === 'busdojo-can-in' || n.type === 'busdojo-can-out' || n.type === 'busdojo-nucleo-in' || n.type === 'busdojo-nucleo-out';
+    }
+    function paintNodes() {
+      let style = document.getElementById('busdojo-dev-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'busdojo-dev-style';
+        document.head.appendChild(style);
+      }
+      const ids = [];
+      const hw = [];
+      RED.nodes.eachNode(function (n) {
+        if (isHardware(n)) hw.push(String(n.id).replace(/"/g, ''));
+        const d = usesDevice(n);
+        if (d && dev[d] === false) ids.push(String(n.id).replace(/"/g, ''));
+      });
+      // ノードの g 要素は id がノードの id（描き直しても残るよう、id で当てる CSS にする）。
+      // 選んでいるとき（red-ui-flow-node-selected）は Node-RED の選択の枠を出すので、当てない
+      const sel = (id) => '#red-ui-workspace-chart g[id="' + id + '"]:not(.red-ui-flow-node-selected)';
+      const any = (id) => '#red-ui-workspace-chart g[id="' + id + '"]';
+      // ハードウェアのノード：太い枠・影・太字（ほかのノードと見分ける）
+      const hwCss = hw.map(function (id) {
+        return sel(id) + ' > rect.red-ui-flow-node { stroke: #1b1b1b !important; stroke-width: 3px !important; }'
+          + any(id) + ' > rect.red-ui-flow-node { filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); }'
+          + any(id) + ' .red-ui-flow-node-label text { font-weight: 700; }';
+      });
+      // 機器が未接続：赤っぽい塗り・赤い点線の枠（ハードウェアの見た目より後に書いて、こちらを優先）
+      const offCss = ids.map(function (id) {
+        return any(id) + ' > rect.red-ui-flow-node { fill: #f7c6c6 !important; }'
+          + sel(id) + ' > rect.red-ui-flow-node { stroke: #d32f2f !important; stroke-width: 3px !important; stroke-dasharray: 6 3; }'
+          + any(id) + ' .red-ui-flow-node-icon-group { opacity: .45; }'
+          + any(id) + ' .red-ui-flow-node-label text { fill: #8e1b1b !important; }';
+      });
+      style.textContent = hwCss.concat(offCss).join('\n');
+      // 上の帯のしるし（その機器を使うノードがあるときだけ）
+      let li = document.getElementById('busdojo-devs');
+      const bar = document.querySelector('#red-ui-header .red-ui-header-toolbar');
+      if (!li && bar) {
+        li = document.createElement('li');
+        li.id = 'busdojo-devs';
+        bar.insertBefore(li, bar.firstChild);
+      }
+      if (!li) return;
+      const used = { nucleo: false, usbcan: false };
+      RED.nodes.eachNode(function (n) { const d = usesDevice(n); if (d) used[d] = true; });
+      const marks = [];
+      if (used.nucleo && dev.nucleo === false) marks.push('<span title="NUCLEO が USB に見えません（シリアルが開いていない）。nucleo in / nucleo out は何も出さず、送りません">NUCLEO 未接続</span>');
+      if (used.usbcan && dev.usbcan === false) marks.push('<span title="USB-CAN が USB に見えません。USB-CAN のバスを使う can in / can out は何も出さず、送りません">USB-CAN 未接続</span>');
+      li.innerHTML = marks.join('');
+      li.style.display = marks.length ? 'flex' : 'none';
+    }
+    async function pollDevices() {
+      try {
+        const [f, d] = await Promise.all([
+          fetch('/api/firmware', { cache: 'no-store' }).then(function (r) { return r.json(); }),
+          fetch('/api/devices', { cache: 'no-store' }).then(function (r) { return r.json(); }),
+        ]);
+        dev.nucleo = !!f.opened;
+        const cans = (d.snapshot && d.snapshot.can) || [];
+        dev.usbcan = cans.some(function (c) { return String(c.vid || '').toUpperCase() === '1D50'; });
+      } catch (e) { dev.nucleo = null; dev.usbcan = null; } // 分からないときは赤くしない
+      paintNodes();
+    }
+
+    /* ---- 右クリックのメニューに「ダッシュボードで開く ↗」 ---- */
+    /** ノードが載っているダッシュボードのページの URL（ダッシュボードのノードでなければ null） */
+    function dashboardUrl(n) {
+      if (!n) return null;
+      let page = null;
+      if (n.type === 'ui-page') page = n;
+      else if (n.type === 'ui-group') page = RED.nodes.node(n.page);
+      else if (n.group) {
+        const g = RED.nodes.node(n.group);
+        if (g && g.type === 'ui-group') page = RED.nodes.node(g.page);
+      }
+      if (!page || page.type !== 'ui-page') return null;
+      const base = RED.nodes.node(page.ui);
+      const root = ((base && base.path) || '/dashboard').replace(/\/+$/, '');
+      const p = String(page.path || '').replace(/^\/?/, '/');
+      return { url: root + (p === '/' ? '' : p), name: page.name || p };
+    }
+    function selectedDashboard() {
+      const sel = RED.view.selection();
+      const nodes = (sel && sel.nodes) || [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const d = dashboardUrl(nodes[i]);
+        if (d) return d;
+      }
+      return null;
+    }
+    function hookContextMenu() {
+      if (!RED.contextMenu || RED.contextMenu.__busdojo) return;
+      const original = RED.contextMenu.show;
+      RED.contextMenu.show = function (options) {
+        const r = original.apply(this, arguments);
+        try {
+          if (!options || options.type !== 'workspace') return r;
+          const d = selectedDashboard();
+          const ul = document.getElementById('red-ui-workspace-context-menu');
+          if (!d || !ul) return r;
+          const li = document.createElement('li');
+          li.innerHTML = '<a href="#" tabindex="-1" style="font-weight:700"><span class="red-ui-menu-label"><span></span></span></a>';
+          li.querySelector('.red-ui-menu-label span').textContent = 'ダッシュボードで開く ↗（' + d.name + '）';
+          li.title = d.url + ' を別のタブで開く';
+          li.querySelector('a').addEventListener('click', function (ev) {
+            ev.preventDefault();
+            window.open(d.url, '_blank', 'noopener');
+            $(document).trigger('mousedown'); // メニューを閉じる
+            ul.remove();
+          });
+          const div = document.createElement('li');
+          div.className = 'red-ui-menu-divider';
+          ul.insertBefore(div, ul.firstChild);
+          ul.insertBefore(li, ul.firstChild);
+        } catch (e) { /* 足せなくても、元のメニューはそのまま */ }
+        return r;
+      };
+      RED.contextMenu.__busdojo = true;
+    }
+
+    /* ---- シミュレーション ---- */
+    let simOn = null;
+    function simButton() {
+      let li = document.getElementById('busdojo-sim');
+      if (li) return li.querySelector('button');
+      const bar = document.querySelector('#red-ui-header .red-ui-header-toolbar');
+      if (!bar) return null;
+      li = document.createElement('li');
+      li.id = 'busdojo-sim';
+      li.innerHTML = '<button type="button"></button>';
+      bar.insertBefore(li, bar.firstChild);
+      const b = li.querySelector('button');
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try {
+          const r = await fetch('/api/sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: !simOn }) });
+          const j = await r.json();
+          showSim(j.on);
+          RED.notify(j.on ? 'シミュレーションを始めました。Node-RED のフローが CAN で通信します。' : 'シミュレーションを止めました。Node-RED の CAN の通信は止まっています。', { type: j.on ? 'warning' : 'success', timeout: 3000 });
+        } catch (e) { RED.notify('シミュレーションを切り替えられません: ' + e.message, 'error'); }
+        b.disabled = false;
+      });
+      return b;
+    }
+    function showSim(on) {
+      simOn = !!on;
+      const b = simButton();
+      if (!b) return;
+      b.classList.toggle('on', simOn);
+      b.textContent = simOn ? '● シミュレーション中' : '▶ シミュレーション';
+      b.title = simOn
+        ? 'シミュレーション中：フローが CAN（USB-CAN・NUCLEO・デモバス）で通信しています。押すと止めます'
+        : '押すとシミュレーションを始めます。シミュレーション中だけ、フローが CAN（USB-CAN・NUCLEO・デモバス）で通信します';
+    }
+    async function pollSim() {
+      try { showSim((await (await fetch('/api/sim', { cache: 'no-store' })).json()).on); } catch (e) { /* 取れないときはそのまま */ }
+    }
+
+    RED.plugins.registerPlugin('busdojo-photo', {
+      type: 'busdojo',
+      onadd: function () {
+        poll();
+        pollSim();
+        pollDevices();
+        hookContextMenu();
+        setInterval(poll, 2000);
+        setInterval(pollSim, 2000);
+        setInterval(pollDevices, 2000);
+        // ノードを足した・バスを替えたときもすぐ塗り直す
+        ['nodes:add', 'nodes:change', 'nodes:remove', 'workspace:change'].forEach(function (ev) { RED.events.on(ev, paintNodes); });
+      },
+    });
+  })();
+</script>

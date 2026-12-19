@@ -1,0 +1,146 @@
+{
+  "id": "sn65hvd230",
+  "name": "SN65HVD230",
+  "title": "CAN トランシーバ (3.3V)",
+  "photo": "/modules/sn65hvd230.jpg",
+  "photoW": 527,
+  "photoH": 900,
+  "chipMarking": "VP230 / SN65HVD230",
+  "supply": "3.3V",
+  "bitrate": "最大 1 Mbps",
+  "headerPins": [
+    {
+      "n": 1,
+      "name": "TX",
+      "dir": "in",
+      "note": "トランシーバ TXD（MCU の CAN_TX に接続）"
+    },
+    {
+      "n": 2,
+      "name": "RX",
+      "dir": "out",
+      "note": "トランシーバ RXD（MCU の CAN_RX に接続）"
+    },
+    {
+      "n": 3,
+      "name": "GND",
+      "dir": "pwr"
+    },
+    {
+      "n": 4,
+      "name": "3.3V",
+      "dir": "pwr"
+    }
+  ],
+  "busPins": [
+    {
+      "name": "CANH",
+      "note": "ツイストペアの H"
+    },
+    {
+      "name": "CANL",
+      "note": "ツイストペアの L"
+    }
+  ],
+  "jumpers": [
+    {
+      "name": "120R",
+      "note": "終端抵抗。バスの末端のときだけ有効にする（両端で 2 個）"
+    }
+  ],
+  "wire": [
+    {
+      "module": "3.3V",
+      "nucleoSignal": "3V3",
+      "conn": "CN6",
+      "connPin": 4,
+      "level": "ok"
+    },
+    {
+      "module": "GND",
+      "nucleoSignal": "GND",
+      "conn": "CN6",
+      "connPin": 6,
+      "level": "ok"
+    },
+    {
+      "module": "TX",
+      "nucleoSignal": "D14 (PB9) FDCAN1_TX",
+      "conn": "CN5",
+      "connPin": 9,
+      "level": "ok"
+    },
+    {
+      "module": "RX",
+      "nucleoSignal": "D15 (PB8) FDCAN1_RX",
+      "conn": "CN5",
+      "connPin": 10,
+      "level": "ok"
+    }
+  ],
+  "notes": [
+    "TX はモジュールの入力。MCU の TX（D14 / PB9）と繋ぐ。RX と取り違えないこと。",
+    "3.3V 専用。5V を入れると壊れる（TJA1050 は 5V なので混同注意）。",
+    "120R ジャンパはバスの末端でのみ有効。中間ノードでは外す。",
+    "CANH / CANL はより線（ツイストペア）にする。GND も一緒に通すと安定する。"
+  ],
+  "pinPos": {
+    "TX": [
+      0.13,
+      0.055
+    ],
+    "RX": [
+      0.27,
+      0.055
+    ],
+    "GND": [
+      0.41,
+      0.055
+    ],
+    "3.3V": [
+      0.55,
+      0.055
+    ],
+    "CANH": [
+      0.62,
+      0.6
+    ],
+    "CANL": [
+      0.14,
+      0.6
+    ]
+  },
+  "requires": {
+    "firmware": "can",
+    "bitrate": 500000,
+    "note": "NUCLEO 側に CAN 対応ファームが必要"
+  },
+  "boxes": [
+    {
+      "id": "hdr",
+      "label": "4ピンヘッダ",
+      "x": 55,
+      "y": 18,
+      "w": 215,
+      "h": 55,
+      "pins": [
+        "TX",
+        "RX",
+        "GND",
+        "3V3"
+      ]
+    },
+    {
+      "id": "term",
+      "label": "CAN 端子",
+      "x": 55,
+      "y": 700,
+      "w": 250,
+      "h": 130,
+      "pins": [
+        "CANL",
+        "CANH"
+      ]
+    }
+  ]
+}

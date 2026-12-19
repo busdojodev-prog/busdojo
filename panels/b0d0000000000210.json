@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "size": {
+    "w": 1000,
+    "h": 560
+  },
+  "grid": 10,
+  "items": [
+    {
+      "id": "s1",
+      "type": "label",
+      "x": 20,
+      "y": 10,
+      "w": 640,
+      "h": 40,
+      "props": {
+        "text": "ECU パネル（自由配置の見本）",
+        "size": 22,
+        "bold": true,
+        "align": "left",
+        "color": ""
+      }
+    },
+    {
+      "id": "s2",
+      "type": "led",
+      "x": 760,
+      "y": 14,
+      "w": 220,
+      "h": 32,
+      "props": {
+        "label": "ECU が答えている",
+        "topic": "ecu_ok",
+        "color": "#2ecc40",
+        "threshold": ""
+      }
+    },
+    {
+      "id": "s3",
+      "type": "gauge",
+      "x": 20,
+      "y": 60,
+      "w": 300,
+      "h": 250,
+      "props": {
+        "label": "回転数",
+        "topic": "rpm",
+        "min": 0,
+        "max": 7000,
+        "unit": "rpm",
+        "decimals": 0,
+        "style": "arc",
+        "warn": 5000,
+        "alarm": 6000
+      }
+    },
+    {
+      "id": "s4",
+      "type": "gauge",
+      "x": 340,
+      "y": 60,
+      "w": 300,
+      "h": 180,
+      "props": {
+        "label": "車速",
+        "topic": "speed",
+        "min": 0,
+        "max": 180,
+        "unit": "km/h",
+        "decimals": 0,
+        "style": "half",
+        "warn": 100,
+        "alarm": 140
+      }
+    },
+    {
+      "id": "s5",
+      "type": "number",
+      "x": 340,
+      "y": 250,
+      "w": 140,
+      "h": 70,
+      "props": {
+        "label": "水温",
+        "topic": "coolant",
+        "unit": "℃",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "s6",
+      "type": "led",
+      "x": 500,
+      "y": 270,
+      "w": 140,
+      "h": 32,
+      "props": {
+        "label": "回転中",
+        "topic": "rpm",
+        "color": "#ffb300",
+        "threshold": 1000
+      }
+    },
+    {
+      "id": "s7",
+      "type": "chart",
+      "x": 660,
+      "y": 60,
+      "w": 320,
+      "h": 260,
+      "props": {
+        "label": "車速と水温",
+        "topics": "speed,coolant",
+        "seconds": 30,
+        "min": 0,
+        "max": 140
+      }
+    },
+    {
+      "id": "s8",
+      "type": "label",
+      "x": 20,
+      "y": 340,
+      "w": 960,
+      "h": 30,
+      "props": {
+        "text": "ECU（NUCLEO）の操作",
+        "size": 15,
+        "bold": true,
+        "align": "left",
+        "color": ""
+      }
+    },
+    {
+      "id": "s9",
+      "type": "switch",
+      "x": 20,
+      "y": 380,
+      "w": 220,
+      "h": 44,
+      "props": {
+        "label": "周期送信（0x0C0）",
+        "topic": "tx"
+      }
+    },
+    {
+      "id": "s10",
+      "type": "button",
+      "x": 270,
+      "y": 380,
+      "w": 150,
+      "h": 44,
+      "props": {
+        "label": "自動（20 秒周期）",
+        "topic": "mode",
+        "payload": "auto",
+        "color": "#1976d2"
+      }
+    },
+    {
+      "id": "s11",
+      "type": "button",
+      "x": 430,
+      "y": 380,
+      "w": 150,
+      "h": 44,
+      "props": {
+        "label": "手動",
+        "topic": "mode",
+        "payload": "manual",
+        "color": "#6d4c41"
+      }
+    },
+    {
+      "id": "s12",
+      "type": "number",
+      "x": 600,
+      "y": 380,
+      "w": 160,
+      "h": 44,
+      "props": {
+        "label": "",
+        "topic": "mode",
+        "unit": "",
+        "decimals": 0
+      }
+    },
+    {
+      "id": "s13",
+      "type": "button",
+      "x": 820,
+      "y": 380,
+      "w": 160,
+      "h": 44,
+      "props": {
+        "label": "最初の設定に戻す",
+        "topic": "reset",
+        "payload": "reset",
+        "color": "#757575"
+      }
+    },
+    {
+      "id": "s14",
+      "type": "slider",
+      "x": 20,
+      "y": 450,
+      "w": 460,
+      "h": 60,
+      "props": {
+        "label": "手動の車速 km/h",
+        "topic": "set_speed",
+        "min": 0,
+        "max": 180,
+        "step": 1
+      }
+    },
+    {
+      "id": "s15",
+      "type": "slider",
+      "x": 520,
+      "y": 450,
+      "w": 460,
+      "h": 60,
+      "props": {
+        "label": "水温 ℃",
+        "topic": "set_coolant",
+        "min": -40,
+        "max": 150,
+        "step": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,2024 @@
+[
+    {
+        "id": "b0d0000000000001",
+        "type": "tab",
+        "label": "サンプル",
+        "disabled": false,
+        "info": "BusDojo の見本。CAN のデータを受けて変換・表示・保存する流れと、ECU とテスターのやり取りを、用途ごとのグループ（枠）に分けてある。\n**通信はシミュレーション中だけ**（画面の上の「▶ シミュレーション」）。止まっている間、can in / nucleo in は何も出さず、can out / nucleo out は送らない。\n\n## グループ\n| | やっていること | 使う機器 | ダッシュボード |\n|---|---|---|---|\n| ① | デモバスの 0x0C0 → Function で回転数などに変換 → グラフ・debug・CSV（data/engine-log.csv） | なし（デモバス） | /dashboard/can |\n| ② | USB-CAN の受信 → debug、送信のひな形 | USB-CAN | − |\n| ③ | ECU 役：100 ms ごとに 0x0C0、要求 0x7E0（OBD-II モード 01）に 0x7E8 で答える | NUCLEO（ファーム 0.4.0 以降） | − |\n| ④ | テスター役：1 秒ごとに PID 0C / 0D / 05 を聞き、答えを読んでグラフ | USB-CAN | /dashboard/ecu |\n| ⑤ | 操作パネル：標準の部品（スイッチ・スライダー・メーター・表・LED など）で ③④ を操作・表示 | − | /dashboard/ecu-panel |\n| ⑥ | 自由配置パネル：busdojo-panel に値を渡し、操作を ECU の設定に戻す。配置は panels/b0d0000000000210.json | − | /dashboard/panel |\n\n③ と ④ は NUCLEO と USB-CAN を CAN でつないで（写真タブで結線して）動かす。① は機器なしで動く。\n\n## 線でつながっていない共有（flow コンテキスト。このタブの中だけ）\n- `ecu` { rpm, speed, coolant }：③ の周期フレームが書き、③ の応答が読む\n- `panel` { tx, mode, speed, coolant }：⑤ の「パネル → ECU の設定」が書き、③ の周期フレーム・⑤ の見張り・⑥ が読む\n- `tester` { poll, pid }：⑤ の「テスターの設定」が書き、④ の「読むかどうか」が読む\n- `answers` / `lastAnswerAt` / `answerCount`：⑤ の「応答の記録」が書き、⑤ の見張りが読む\n\n## 決まり（AI 向け）\n- Function の「説明」が仕様。中身はそれに合わせて書く（AI-GUIDE.md）\n- ハードウェアのノード（can in / out はオレンジ、nucleo in / out は青）は太い枠。機器が無いと赤い点線\n- 新しい処理を足すときは、近いグループをまねて、グループ（枠）を 1 つ足す\n"
+    },
+    {
+        "id": "b0d0000000000010",
+        "type": "busdojo-can-bus",
+        "name": "デモバス",
+        "iface": "demo",
+        "bitrate": 500000,
+        "channel": 0,
+        "python": ""
+    },
+    {
+        "id": "b0d0000000000020",
+        "type": "ui-base",
+        "name": "BusDojo",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "b0d0000000000021",
+        "type": "ui-theme",
+        "name": "BusDojo",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "b0d0000000000022",
+        "type": "ui-page",
+        "name": "CAN モニタ",
+        "ui": "b0d0000000000020",
+        "path": "/can",
+        "icon": "chart-line",
+        "layout": "grid",
+        "theme": "b0d0000000000021",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "b0d0000000000024",
+        "type": "ui-group",
+        "name": "エンジン（デモバス）",
+        "page": "b0d0000000000022",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000030",
+        "type": "busdojo-can-bus",
+        "name": "USB-CAN 500k",
+        "iface": "gs_usb",
+        "bitrate": 500000,
+        "channel": 0,
+        "python": ""
+    },
+    {
+        "id": "b0d0000000000002",
+        "type": "comment",
+        "z": "b0d0000000000001",
+        "name": "使い方：Function ノードの「説明」に仕様を書く → AI に「Function を埋めて」と頼む",
+        "info": "ユーザーは流れ（どのノードをどうつなぐか）と、各 Function の説明（仕様）だけを書く。\nコードは AI が MCP（mcp/server.js）経由で書き込み、デプロイして確かめる。",
+        "x": 560,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "b0d0000000000011",
+        "type": "busdojo-can-in",
+        "z": "b0d0000000000001",
+        "name": "エンジン 0x0C0",
+        "bus": "b0d0000000000010",
+        "ids": "0x0C0",
+        "x": 250,
+        "y": 100,
+        "wires": [
+            [
+                "b0d0000000000012"
+            ]
+        ],
+        "g": "b0d0000000000910"
+    },
+    {
+        "id": "b0d0000000000012",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "エンジンの値に変換",
+        "func": "// 未実装：説明欄の仕様に従って AI が書く\nnode.status({ fill: 'yellow', shape: 'ring', text: '未実装' });\nreturn null;\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 100,
+        "wires": [
+            [
+                "b0d0000000000013",
+                "b0d0000000000016"
+            ],
+            [
+                "b0d0000000000014"
+            ]
+        ],
+        "info": "## やりたいこと\nデモバスの 0x0C0 を、エンジンの値に直してグラフと CSV に出す。\n\n## 入力\ncan in の msg（msg.payload.data は 8 バイトの Buffer）\n- byte0-1: 回転数 rpm（符号なし・ビッグエンディアン、1 rpm/bit）\n- byte2: 車速 km/h\n- byte3: 水温（値 - 40 ℃）\n\n## 出力 1（グラフ）\n信号ごとに 1 つの msg。msg.topic = 信号名（\"回転数 rpm\" / \"車速 km/h\" / \"水温 ℃\"）、msg.payload = 数値。\n\n## 出力 2（CSV）\n1 フレームにつき 1 つの msg。msg.payload = { time: ISO 8601 の時刻, rpm, speed, coolant }。\n保存は 1 秒に 1 行まで（それより速く来たものは CSV には出さない）。\n",
+        "g": "b0d0000000000910"
+    },
+    {
+        "id": "b0d0000000000013",
+        "type": "ui-chart",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000024",
+        "name": "エンジン",
+        "label": "エンジン",
+        "order": 1,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095FF",
+            "#FF0000",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 12,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 760,
+        "y": 80,
+        "wires": [
+            []
+        ],
+        "g": "b0d0000000000910"
+    },
+    {
+        "id": "b0d0000000000016",
+        "type": "debug",
+        "z": "b0d0000000000001",
+        "name": "変換結果",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 120,
+        "wires": [],
+        "g": "b0d0000000000910"
+    },
+    {
+        "id": "b0d0000000000014",
+        "type": "csv",
+        "z": "b0d0000000000001",
+        "name": "CSV の行",
+        "spec": "rfc",
+        "sep": ",",
+        "hdrin": "",
+        "hdrout": "once",
+        "multi": "one",
+        "ret": "\\r\\n",
+        "temp": "time,rpm,speed,coolant",
+        "skip": "0",
+        "strings": true,
+        "include_empty_strings": "",
+        "include_null_values": "",
+        "x": 760,
+        "y": 160,
+        "wires": [
+            [
+                "b0d0000000000015"
+            ]
+        ],
+        "g": "b0d0000000000910"
+    },
+    {
+        "id": "b0d0000000000015",
+        "type": "file",
+        "z": "b0d0000000000001",
+        "name": "data/engine-log.csv",
+        "filename": "engine-log.csv",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "utf8",
+        "x": 1000,
+        "y": 160,
+        "wires": [
+            []
+        ],
+        "g": "b0d0000000000910"
+    },
+    {
+        "id": "b0d0000000000032",
+        "type": "busdojo-can-in",
+        "z": "b0d0000000000001",
+        "name": "USB-CAN 受信",
+        "bus": "b0d0000000000030",
+        "ids": "",
+        "x": 250,
+        "y": 300,
+        "wires": [
+            [
+                "b0d0000000000034"
+            ]
+        ],
+        "g": "b0d0000000000920"
+    },
+    {
+        "id": "b0d0000000000034",
+        "type": "debug",
+        "z": "b0d0000000000001",
+        "name": "USB-CAN 受信",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 500,
+        "y": 300,
+        "wires": [],
+        "g": "b0d0000000000920"
+    },
+    {
+        "id": "b0d0000000000033",
+        "type": "busdojo-can-out",
+        "z": "b0d0000000000001",
+        "name": "USB-CAN 送信",
+        "bus": "b0d0000000000030",
+        "x": 500,
+        "y": 340,
+        "wires": [],
+        "g": "b0d0000000000920"
+    },
+    {
+        "id": "b0d0000000000102",
+        "type": "inject",
+        "z": "b0d0000000000001",
+        "name": "100 ms ごと",
+        "props": [],
+        "repeat": "0.1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "x": 250,
+        "y": 480,
+        "wires": [
+            [
+                "b0d0000000000103"
+            ]
+        ],
+        "g": "b0d0000000000930"
+    },
+    {
+        "id": "b0d0000000000103",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "ECU の周期フレーム",
+        "func": "// 100 ms ごとに、エンジンの状態を進めて 0x0C0 を送る（仕様は説明欄）\nconst p = flow.get('panel') || { tx: true, mode: 'auto', speed: 40, coolant: 85 };\nlet speed;\nif (p.mode === 'manual') {\n    speed = p.speed;\n} else {\n    const t = (Date.now() / 1000) % 20;\n    if (t < 3) speed = 0;\n    else if (t < 8) speed = ((t - 3) / 5) * 80;\n    else if (t < 15) speed = 80;\n    else speed = 80 * (1 - (t - 15) / 5);\n}\nspeed = Math.max(0, Math.min(255, Math.round(speed)));\nconst rpm = speed === 0 ? 750 : Math.round(1200 + speed * 30);\nconst coolant = p.coolant;\nflow.set('ecu', { rpm, speed, coolant });\n\nif (!p.tx) {\n    node.status({ fill: 'grey', shape: 'ring', text: `送信停止中（${rpm} rpm / ${speed} km/h）` });\n    return null;\n}\nnode.status({ fill: 'green', shape: 'dot', text: `${rpm} rpm / ${speed} km/h / ${coolant} ℃` });\nreturn { payload: { id: 0x0C0, data: [rpm >> 8, rpm & 0xFF, speed, (coolant + 40) & 0xFF, 0, 0, 0, 0] } };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 480,
+        "wires": [
+            [
+                "b0d0000000000104"
+            ]
+        ],
+        "info": "## やりたいこと\nECU 役（NUCLEO）が、エンジンの状態を 100 ms ごとに進めて 0x0C0 で送る。操作パネルの設定（flow の `panel`）に従う。\n\n## 入力\ninject（100 ms ごと）\n\n## 操作パネルの設定（flow の panel。無ければ { tx: true, mode: \"auto\", speed: 40, coolant: 85 }）\n- tx：false なら送らない（状態だけ進める。要求への応答は続ける）\n- mode：\"auto\" は 20 秒周期（アイドル 3 秒 → 加速 5 秒（0→80 km/h）→ 巡航 7 秒 → 減速 5 秒）、\"manual\" は speed をそのまま使う\n- coolant：水温 ℃\n回転数 = 車速が 0 なら 750 rpm、それ以外は 1200 + 車速 × 30。\n今の値は flow の `ecu`（{ rpm, speed, coolant }）に置く（応答の Function が読む）。\n\n## 出力（nucleo out へ）\nmsg.payload = { id: 0x0C0, data: 8 バイト }\n- byte0-1 回転数 rpm（符号なし・ビッグエンディアン）、byte2 車速 km/h、byte3 水温 +40、残り 0\n",
+        "g": "b0d0000000000930"
+    },
+    {
+        "id": "b0d0000000000104",
+        "type": "busdojo-nucleo-out",
+        "z": "b0d0000000000001",
+        "name": "ECU 送信",
+        "x": 760,
+        "y": 510,
+        "wires": [],
+        "g": "b0d0000000000930"
+    },
+    {
+        "id": "b0d0000000000105",
+        "type": "busdojo-nucleo-in",
+        "z": "b0d0000000000001",
+        "name": "ECU 受信 0x7E0",
+        "ids": "0x7E0",
+        "x": 250,
+        "y": 540,
+        "wires": [
+            [
+                "b0d0000000000106"
+            ]
+        ],
+        "g": "b0d0000000000930"
+    },
+    {
+        "id": "b0d0000000000106",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "ECU の応答",
+        "func": "// OBD-II モード 01 の要求（0x7E0）に 0x7E8 で答える（仕様は説明欄）\nconst d = msg.payload.data;\nif (!d || d.length < 3) return null;\nconst len = d[0];\nconst mode = d[1];\nconst pid = d[2];\nif (len < 2 || mode !== 0x01) return null;\nconst ecu = flow.get('ecu') || { rpm: 0, speed: 0, coolant: 0 };\n\nlet body;\nswitch (pid) {\n    case 0x00: body = [0x41, 0x00, 0x08, 0x18, 0x00, 0x00]; break;\n    case 0x05: body = [0x41, 0x05, (ecu.coolant + 40) & 0xFF]; break;\n    case 0x0C: {\n        const v = Math.round(ecu.rpm * 4) & 0xFFFF;\n        body = [0x41, 0x0C, v >> 8, v & 0xFF];\n        break;\n    }\n    case 0x0D: body = [0x41, 0x0D, ecu.speed & 0xFF]; break;\n    default: return null;\n}\nconst data = [body.length, ...body];\nwhile (data.length < 8) data.push(0x55);\nnode.status({ fill: 'green', shape: 'dot', text: `PID ${pid.toString(16).toUpperCase().padStart(2, '0')} に応答` });\nreturn { payload: { id: 0x7E8, data } };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 540,
+        "wires": [
+            [
+                "b0d0000000000104"
+            ]
+        ],
+        "info": "## やりたいこと\nECU 役（NUCLEO）が、テスターからの OBD-II の要求（0x7E0）に 0x7E8 で答える。\n\n## 入力（nucleo in、ID 0x7E0）\n1 フレームの要求：data = [長さ, モード, PID, 埋め…]（例 02 01 0C 55 55 55 55 55）\n\n## 応答（nucleo out へ。0x7E8、8 バイト、余りは 0x55 で埋める）\nモード 01 だけに答える。値は flow の `ecu`（周期フレームの Function が置く）。\n- PID 00（対応 PID 01-20）: 41 00 08 18 00 00（05・0C・0D に対応）\n- PID 05 水温: 41 05 (水温 + 40)\n- PID 0C 回転数: 41 0C A B（(A×256 + B) / 4 = rpm）\n- PID 0D 車速: 41 0D (km/h)\nそれ以外のモード・PID には答えない（実際の ECU と同じく黙る）。\n",
+        "g": "b0d0000000000930"
+    },
+    {
+        "id": "b0d0000000000114",
+        "type": "busdojo-can-out",
+        "z": "b0d0000000000001",
+        "name": "テスター送信",
+        "bus": "b0d0000000000030",
+        "x": 760,
+        "y": 680,
+        "wires": [],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d0000000000115",
+        "type": "busdojo-can-in",
+        "z": "b0d0000000000001",
+        "name": "テスター受信 0x7E8",
+        "bus": "b0d0000000000030",
+        "ids": "0x7E8",
+        "x": 250,
+        "y": 740,
+        "wires": [
+            [
+                "b0d0000000000116"
+            ]
+        ],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d0000000000116",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "応答を読む",
+        "func": "// 0x7E8 の応答を読んで、グラフ用の msg にする（仕様は説明欄）\nconst d = msg.payload.data;\nif (!d || d.length < 4 || d[1] !== 0x41) return null;\nconst pid = d[2];\nlet name;\nlet unit;\nlet value;\nswitch (pid) {\n    case 0x0C: name = '回転数'; unit = 'rpm'; value = ((d[3] << 8) | d[4]) / 4; break;\n    case 0x0D: name = '車速'; unit = 'km/h'; value = d[3]; break;\n    case 0x05: name = '水温'; unit = '℃'; value = d[3] - 40; break;\n    default: return null;\n}\nconst out = {\n    topic: `${name} ${unit}`,\n    payload: value,\n    timestamp: msg.timestamp,\n    obd: { pid: pid.toString(16).toUpperCase().padStart(2, '0'), name, value, unit },\n};\n\nconst last = context.get('last') || {};\nlast[unit] = value;\ncontext.set('last', last);\nnode.status({ fill: 'green', shape: 'dot', text: ['rpm', 'km/h', '℃'].map((u) => `${last[u] ?? '—'} ${u}`).join(' / ') });\n\nreturn pid === 0x0C ? [out, null] : [null, out];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 740,
+        "wires": [
+            [
+                "b0d000000000011a",
+                "b0d0000000000117",
+                "b0d0000000000142",
+                "b0d0000000000143",
+                "b0d0000000000211"
+            ],
+            [
+                "b0d000000000011b",
+                "b0d0000000000117",
+                "b0d0000000000142",
+                "b0d0000000000143",
+                "b0d0000000000211"
+            ]
+        ],
+        "info": "## やりたいこと\nテスター役（USB-CAN）が受けた 0x7E8 の応答を、グラフ用の msg にする。\n\n## 入力（can in、ID 0x7E8）\ndata = [長さ, 41, PID, 値…]\n- 0C 回転数：(A×256 + B) / 4 rpm\n- 0D 車速：A km/h\n- 05 水温：A - 40 ℃\nそれ以外の PID と、41 で始まらないものは捨てる。\n\n## 出力（msg.topic = \"名前 単位\"、msg.payload = 数値、msg.obd = { pid, name, value, unit }）\n- 出力 1：回転数（回転数のグラフへ）\n- 出力 2：車速・水温（車速・水温のグラフへ）\n\n## 状態表示\n最後に受けた 3 つの値を「2490 rpm / 32 km/h / 85 ℃」のように出す。\n",
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d0000000000117",
+        "type": "debug",
+        "z": "b0d0000000000001",
+        "name": "テスターが受けた値",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 800,
+        "wires": [],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d0000000000118",
+        "type": "busdojo-can-in",
+        "z": "b0d0000000000001",
+        "name": "テスター受信 0x0C0",
+        "bus": "b0d0000000000030",
+        "ids": "0x0C0",
+        "x": 250,
+        "y": 850,
+        "wires": [
+            [
+                "b0d0000000000119"
+            ]
+        ],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d0000000000119",
+        "type": "debug",
+        "z": "b0d0000000000001",
+        "name": "0x0C0（周期フレーム）",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 500,
+        "y": 850,
+        "wires": [],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d000000000010f",
+        "type": "inject",
+        "z": "b0d0000000000001",
+        "name": "1 秒ごとに 回転数・車速・水温 を聞く",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "[{\"id\":\"0x7E0\",\"data\":[2,1,12,85,85,85,85,85]},{\"id\":\"0x7E0\",\"data\":[2,1,13,85,85,85,85,85]},{\"id\":\"0x7E0\",\"data\":[2,1,5,85,85,85,85,85]}]",
+        "payloadType": "json",
+        "x": 250,
+        "y": 680,
+        "wires": [
+            [
+                "b0d0000000000140"
+            ]
+        ],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d000000000011a",
+        "type": "ui-chart",
+        "z": "b0d0000000000001",
+        "group": "b0d000000000011d",
+        "name": "回転数（ECU エミュレート）",
+        "label": "回転数（ECU エミュレート）",
+        "order": 1,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 3,
+        "showLegend": true,
+        "removeOlder": 2,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095FF",
+            "#FF0000",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 6,
+        "className": "",
+        "interpolation": "linear",
+        "x": 760,
+        "y": 720,
+        "wires": [
+            []
+        ],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d000000000011b",
+        "type": "ui-chart",
+        "z": "b0d0000000000001",
+        "group": "b0d000000000011d",
+        "name": "車速・水温（ECU エミュレート）",
+        "label": "車速・水温（ECU エミュレート）",
+        "order": 2,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 3,
+        "showLegend": true,
+        "removeOlder": 2,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095FF",
+            "#FF0000",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 6,
+        "className": "",
+        "interpolation": "linear",
+        "x": 760,
+        "y": 760,
+        "wires": [
+            []
+        ],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d000000000011c",
+        "type": "ui-page",
+        "name": "ECU エミュレート",
+        "ui": "b0d0000000000020",
+        "path": "/ecu",
+        "icon": "engine",
+        "layout": "grid",
+        "theme": "b0d0000000000021",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "b0d000000000011d",
+        "type": "ui-group",
+        "name": "テスターが読んだ値（1 秒ごと）",
+        "page": "b0d000000000011c",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000130",
+        "type": "ui-page",
+        "name": "ECU 操作パネル",
+        "ui": "b0d0000000000020",
+        "path": "/ecu-panel",
+        "icon": "tune",
+        "layout": "grid",
+        "theme": "b0d0000000000021",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 3,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "b0d0000000000136",
+        "type": "ui-group",
+        "name": "このパネルについて",
+        "page": "b0d0000000000130",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000131",
+        "type": "ui-group",
+        "name": "ECU（NUCLEO）の操作",
+        "page": "b0d0000000000130",
+        "width": 4,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000132",
+        "type": "ui-group",
+        "name": "テスター（USB-CAN）の操作",
+        "page": "b0d0000000000130",
+        "width": 4,
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000134",
+        "type": "ui-group",
+        "name": "状態",
+        "page": "b0d0000000000130",
+        "width": 4,
+        "height": 1,
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000133",
+        "type": "ui-group",
+        "name": "メーター（テスターが読んだ値）",
+        "page": "b0d0000000000130",
+        "width": 12,
+        "height": 1,
+        "order": 5,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000135",
+        "type": "ui-group",
+        "name": "受信した応答（最新 10 件）",
+        "page": "b0d0000000000130",
+        "width": 12,
+        "height": 1,
+        "order": 6,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "name": "パネルの説明",
+        "order": 1,
+        "width": 12,
+        "height": 0,
+        "content": "**ECU エミュレートの操作パネル（見本）** — NUCLEO が ECU 役、USB-CAN がテスター役。\n\n- **ECU の操作**：0x0C0 の周期送信を止めたり、車速を「自動（20 秒周期）」から「手動（スライダー）」に切り替えたり、水温を変えたりできる\n- **テスターの操作**：1 秒ごとの読み取りを止めたり、PID を選んで 1 回だけ聞いたりできる\n- **メーター・表・状態**：テスターが CAN で読んだ値（ECU の答え）を出す。ECU の答えが 3 秒来ないと LED が消えて通知が出る\n\n写真タブが見えている間は USB-CAN（テスター役）が止まるので、メーターは動かない。",
+        "className": "",
+        "id": "b0d0000000000150",
+        "type": "ui-markdown",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000136",
+        "x": 250,
+        "y": 990,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d0000000000156",
+        "type": "inject",
+        "z": "b0d0000000000001",
+        "name": "パネルの初期値を出す",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1.5",
+        "topic": "init",
+        "payload": "init",
+        "payloadType": "str",
+        "x": 250,
+        "y": 1040,
+        "wires": [
+            [
+                "b0d000000000015f",
+                "b0d000000000015c"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "周期送信",
+        "label": "周期送信（0x0C0）",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "tx",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "green",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "id": "b0d0000000000151",
+        "type": "ui-switch",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000131",
+        "x": 250,
+        "y": 1080,
+        "wires": [
+            [
+                "b0d000000000015f"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "車速の決め方",
+        "label": "車速の決め方",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "columns": 2,
+        "passthru": false,
+        "options": [
+            {
+                "value": "auto",
+                "label": "自動（20 秒周期）",
+                "type": "str"
+            },
+            {
+                "value": "manual",
+                "label": "手動（スライダー）",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "mode",
+        "topicType": "str",
+        "className": "",
+        "id": "b0d0000000000152",
+        "type": "ui-radio-group",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000131",
+        "x": 250,
+        "y": 1120,
+        "wires": [
+            [
+                "b0d000000000015f"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "手動の車速",
+        "label": "手動の車速 km/h",
+        "tooltip": "",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "outs": "all",
+        "topic": "speed",
+        "topicType": "str",
+        "thumbLabel": "always",
+        "showTicks": "false",
+        "min": 0,
+        "max": 180,
+        "step": 1,
+        "className": "",
+        "iconPrepend": "",
+        "iconAppend": "",
+        "color": "",
+        "colorTrack": "",
+        "colorThumb": "",
+        "showTextField": false,
+        "id": "b0d0000000000153",
+        "type": "ui-slider",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000131",
+        "x": 250,
+        "y": 1160,
+        "wires": [
+            [
+                "b0d000000000015f"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "水温",
+        "label": "水温 ℃",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "topic": "coolant",
+        "topicType": "str",
+        "min": -40,
+        "max": 150,
+        "step": 1,
+        "tooltip": "",
+        "delay": 300,
+        "passthru": false,
+        "sendOnDelay": false,
+        "sendOnBlur": true,
+        "sendOnEnter": true,
+        "className": "",
+        "clearable": false,
+        "icon": "",
+        "iconPosition": "left",
+        "iconInnerPosition": "inside",
+        "spinner": "default",
+        "id": "b0d0000000000154",
+        "type": "ui-number-input",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000131",
+        "x": 250,
+        "y": 1200,
+        "wires": [
+            [
+                "b0d000000000015f"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "最初の設定に戻す",
+        "label": "最初の設定に戻す",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "restore",
+        "iconPosition": "left",
+        "payload": "reset",
+        "payloadType": "str",
+        "topic": "reset",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "id": "b0d0000000000155",
+        "type": "ui-button",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000131",
+        "x": 250,
+        "y": 1240,
+        "wires": [
+            [
+                "b0d000000000015f"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d000000000015f",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "パネル → ECU の設定",
+        "func": "// 操作パネル（ECU）の値を flow の panel に置く（仕様は説明欄）\nconst DEF = { tx: true, mode: 'auto', speed: 40, coolant: 85 };\nlet p = Object.assign({}, DEF, flow.get('panel') || {});\nconst show = (s) => `送信 ${s.tx ? 'ON' : 'OFF'} / ${s.mode === 'manual' ? '手動' : '自動'} / ${s.speed} km/h / ${s.coolant} ℃`;\n\nif (msg.topic === 'init' || msg.topic === 'reset') {\n    if (msg.topic === 'reset') p = { ...DEF };\n    flow.set('panel', p);\n    node.status({ fill: 'blue', shape: 'dot', text: show(p) });\n    return [\n        { payload: p.tx },\n        { payload: p.mode },\n        { payload: p.speed },\n        { payload: p.coolant },\n        msg.topic === 'reset' ? { payload: 'ECU の設定を最初に戻しました' } : null,\n    ];\n}\n\nswitch (msg.topic) {\n    case 'tx': p.tx = msg.payload === true || msg.payload === 'true'; break;\n    case 'mode': p.mode = msg.payload === 'manual' ? 'manual' : 'auto'; break;\n    case 'speed': p.speed = Math.max(0, Math.min(180, Math.round(Number(msg.payload) || 0))); break;\n    case 'coolant': p.coolant = Math.max(-40, Math.min(150, Math.round(Number(msg.payload) || 0))); break;\n    default: return null;\n}\nflow.set('panel', p);\nnode.status({ fill: 'green', shape: 'dot', text: show(p) });\nreturn null;\n",
+        "outputs": 5,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\n操作パネル（ECU の操作）の部品から来た値を、flow の `panel` に置く。ECU の周期フレームの Function がこれを読む。\n\n## 入力（msg.topic で見分ける）\n- tx：周期送信のスイッチ（true / false）\n- mode：車速の決め方（\"auto\" / \"manual\"）\n- speed：手動の車速（0〜180 km/h、整数）\n- coolant：水温（-40〜150 ℃、整数）\n- reset：最初の設定に戻す（{ tx: true, mode: \"auto\", speed: 40, coolant: 85 }）\n- init：起動時。今の panel（無ければ最初の設定）を部品に出し直す\n\n## 出力\ninit / reset のときだけ、部品の表示を今の設定に合わせる：\n1 スイッチ（tx）、2 ラジオ（mode）、3 スライダー（speed）、4 数値入力（coolant）、5 通知（reset のとき「最初に戻しました」）\nそれ以外は出さない（部品が自分で表示を変えている）。\n\n## 状態表示\n今の設定を「送信 ON / 自動 / 40 km/h / 85 ℃」のように出す。",
+        "x": 500,
+        "y": 1140,
+        "wires": [
+            [
+                "b0d0000000000151"
+            ],
+            [
+                "b0d0000000000152"
+            ],
+            [
+                "b0d0000000000153"
+            ],
+            [
+                "b0d0000000000154"
+            ],
+            [
+                "b0d000000000015e"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "1 秒ごとに読む",
+        "label": "1 秒ごとに読む",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "poll",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "green",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "id": "b0d0000000000157",
+        "type": "ui-switch",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000132",
+        "x": 250,
+        "y": 1300,
+        "wires": [
+            [
+                "b0d000000000015c"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "聞く PID",
+        "label": "1 回だけ聞く PID",
+        "tooltip": "",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "multiple": false,
+        "chips": false,
+        "clearable": false,
+        "options": [
+            {
+                "value": "0C",
+                "label": "0C 回転数",
+                "type": "str"
+            },
+            {
+                "value": "0D",
+                "label": "0D 車速",
+                "type": "str"
+            },
+            {
+                "value": "05",
+                "label": "05 水温",
+                "type": "str"
+            },
+            {
+                "value": "00",
+                "label": "00 対応 PID",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "pid",
+        "topicType": "str",
+        "className": "",
+        "typeIsComboBox": false,
+        "msgTrigger": "onChange",
+        "id": "b0d0000000000158",
+        "type": "ui-dropdown",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000132",
+        "x": 250,
+        "y": 1340,
+        "wires": [
+            [
+                "b0d000000000015c"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "聞く",
+        "label": "聞く",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "send",
+        "iconPosition": "left",
+        "payload": "ask",
+        "payloadType": "str",
+        "topic": "ask",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "id": "b0d0000000000159",
+        "type": "ui-button",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000132",
+        "x": 250,
+        "y": 1380,
+        "wires": [
+            [
+                "b0d000000000015c"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "最後に受けた答え",
+        "label": "最後に受けた答え",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "style": false,
+        "font": "Helvetica",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "id": "b0d000000000015a",
+        "type": "ui-text",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000132",
+        "x": 760,
+        "y": 1460,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d000000000015c",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "テスターの設定",
+        "func": "// 操作パネル（テスター）の値を flow の tester に置く。「聞く」で 1 回要求を出す（仕様は説明欄）\nconst DEF = { poll: true, pid: '0C' };\nconst s = Object.assign({}, DEF, flow.get('tester') || {});\n\nswitch (msg.topic) {\n    case 'init':\n        flow.set('tester', s);\n        return [null, { payload: s.poll }, { payload: s.pid }];\n    case 'poll':\n        s.poll = msg.payload === true || msg.payload === 'true';\n        break;\n    case 'pid':\n        s.pid = String(msg.payload || '0C');\n        break;\n    case 'ask': {\n        const pid = parseInt(s.pid, 16);\n        node.status({ fill: 'blue', shape: 'dot', text: `PID ${s.pid} を聞きました` });\n        return [{ payload: { id: '0x7E0', data: [2, 1, pid, 0x55, 0x55, 0x55, 0x55, 0x55] } }, null, null];\n    }\n    default:\n        return null;\n}\nflow.set('tester', s);\nnode.status({ fill: 'green', shape: 'dot', text: `1 秒ごと ${s.poll ? 'ON' : 'OFF'} / PID ${s.pid}` });\nreturn null;\n",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\n操作パネル（テスターの操作）の部品から来た値を、flow の `tester`（{ poll, pid }）に置く。「聞く」で 1 回だけ要求を出す。\n\n## 入力（msg.topic で見分ける）\n- poll：1 秒ごとに読むか（true / false）。「読むかどうか」の Function が見る\n- pid：1 回だけ聞く PID（\"0C\" / \"0D\" / \"05\" / \"00\"）\n- ask：選んでいる PID の要求を 1 回出す\n- init：起動時。今の tester（無ければ { poll: true, pid: \"0C\" }）を部品に出し直す\n\n## 出力\n1 テスター送信へ（ask のとき：0x7E0 に [02, 01, PID, 55, 55, 55, 55, 55]）、2 スイッチ（init のとき poll）、3 ドロップダウン（init のとき pid）",
+        "x": 500,
+        "y": 1340,
+        "wires": [
+            [
+                "b0d0000000000114"
+            ],
+            [
+                "b0d0000000000157"
+            ],
+            [
+                "b0d0000000000158"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d0000000000140",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "読むかどうか",
+        "func": "// 「1 秒ごとに読む」が OFF なら止める（仕様は説明欄）\nconst s = flow.get('tester');\nif (s && s.poll === false) {\n    node.status({ fill: 'grey', shape: 'ring', text: '止めています（パネル）' });\n    return null;\n}\nnode.status({});\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\n1 秒ごとの要求を、操作パネルの「1 秒ごとに読む」が OFF のときは止める（flow の tester.poll が false なら捨てる）。\nそれ以外は、そのまま通す。",
+        "x": 500,
+        "y": 680,
+        "wires": [
+            [
+                "b0d0000000000114"
+            ]
+        ],
+        "g": "b0d0000000000940"
+    },
+    {
+        "id": "b0d0000000000142",
+        "type": "switch",
+        "z": "b0d0000000000001",
+        "name": "PID で分ける",
+        "property": "obd.pid",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "0C",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "0D",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "05",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 3,
+        "x": 500,
+        "y": 1520,
+        "wires": [
+            [
+                "b0d0000000000144"
+            ],
+            [
+                "b0d0000000000145"
+            ],
+            [
+                "b0d0000000000146"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "回転数",
+        "order": 1,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 4,
+        "height": 4,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "回転数",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "rpm",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#5CD65C",
+                "from": 0
+            },
+            {
+                "color": "#FFC800",
+                "from": 5000
+            },
+            {
+                "color": "#EA5353",
+                "from": 6000
+            }
+        ],
+        "min": 0,
+        "max": 7000,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "id": "b0d0000000000144",
+        "type": "ui-gauge",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000133",
+        "x": 760,
+        "y": 1500,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "車速",
+        "order": 2,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 4,
+        "height": 4,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "車速",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "km/h",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#4AA3FF",
+                "from": 0
+            },
+            {
+                "color": "#FFC800",
+                "from": 100
+            },
+            {
+                "color": "#EA5353",
+                "from": 140
+            }
+        ],
+        "min": 0,
+        "max": 180,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "id": "b0d0000000000145",
+        "type": "ui-gauge",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000133",
+        "x": 760,
+        "y": 1540,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "水温",
+        "order": 3,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 4,
+        "height": 4,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "水温",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "℃",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#4AA3FF",
+                "from": -40
+            },
+            {
+                "color": "#5CD65C",
+                "from": 60
+            },
+            {
+                "color": "#EA5353",
+                "from": 105
+            }
+        ],
+        "min": -40,
+        "max": 150,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "id": "b0d0000000000146",
+        "type": "ui-gauge",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000133",
+        "x": 760,
+        "y": 1580,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d0000000000143",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "応答の記録",
+        "func": "// テスターが読んだ答えを、表とテキストに出す（仕様は説明欄）\nconst o = msg.obd;\nif (!o) return null;\n// toLocaleTimeString は PC によってタイムゾーンを取り違えることがあるので、時・分・秒から作る\nconst d = new Date(msg.timestamp || Date.now());\nconst p2 = (n) => String(n).padStart(2, '0');\nconst time = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;\nconst list = flow.get('answers') || [];\nlist.unshift({ 時刻: time, PID: o.pid, 名前: o.name, 値: o.value, 単位: o.unit });\nif (list.length > 10) list.length = 10;\nflow.set('answers', list);\nflow.set('lastAnswerAt', Date.now());\nflow.set('answerCount', (flow.get('answerCount') || 0) + 1);\nreturn [{ payload: list }, { payload: `${o.name} ${o.value} ${o.unit}（${time}）` }];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\nテスターが読んだ答え（「応答を読む」の出力。msg.obd = { pid, name, value, unit }）を、表とテキストに出す。\n\n## 出力\n1 表：最新 10 件の配列（新しいものが上）。列は 時刻・PID・名前・値・単位\n2 テキスト：「回転数 3600 rpm（17:51:09）」\n\n## 覚えておくもの（flow）\n- answers：表の 10 件\n- lastAnswerAt：最後に答えを受けた時刻（ms）。「見張り」が使う\n- answerCount：受けた答えの数",
+        "x": 500,
+        "y": 1440,
+        "wires": [
+            [
+                "b0d000000000014c"
+            ],
+            [
+                "b0d000000000015a"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "受信した応答",
+        "label": "",
+        "order": 1,
+        "width": 12,
+        "height": 0,
+        "maxrows": 10,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": null,
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "id": "b0d000000000014c",
+        "type": "ui-table",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000135",
+        "x": 760,
+        "y": 1420,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d000000000014a",
+        "type": "inject",
+        "z": "b0d0000000000001",
+        "name": "1 秒ごと（見張り）",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 250,
+        "y": 1650,
+        "wires": [
+            [
+                "b0d000000000014b"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d000000000014b",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "見張り",
+        "func": "// 1 秒ごとに、ECU の答えが返ってきているかを見る（仕様は説明欄）\nconst ok = Date.now() - (flow.get('lastAnswerAt') || 0) < 3000;\nconst was = context.get('ok');\ncontext.set('ok', ok);\n\nconst p = flow.get('panel') || { mode: 'auto' };\nconst pos = p.mode === 'manual' ? 0 : Math.round((((Date.now() / 1000) % 20) / 20) * 100);\nconst count = flow.get('answerCount') || 0;\n\nlet note = null;\nif (was !== undefined && was !== ok) {\n    note = { payload: ok ? 'ECU（NUCLEO）から答えが返ってくるようになりました' : 'ECU（NUCLEO）から答えが返ってきません（3 秒）' };\n}\nnode.status(ok ? { fill: 'green', shape: 'dot', text: '答えている' } : { fill: 'red', shape: 'ring', text: '答えがない' });\nreturn [{ payload: ok }, { payload: pos }, { payload: count }, note];\n",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\n1 秒ごとに、ECU（NUCLEO）から答えが返ってきているかを見て、状態の部品に出す。\n\n## 判定\nflow の lastAnswerAt から 3 秒以内なら「答えている」。\n\n## 出力\n1 LED（template）：true / false\n2 進捗：ECU の 20 秒周期のどこにいるか（0〜100 %。手動のときは 0）\n3 テキスト：受けた答えの数（flow の answerCount）\n4 通知：答えている ⇄ いない が変わったときだけ、文で知らせる（起動直後の 1 回目は出さない）",
+        "x": 500,
+        "y": 1650,
+        "wires": [
+            [
+                "b0d0000000000147",
+                "b0d0000000000213"
+            ],
+            [
+                "b0d0000000000148"
+            ],
+            [
+                "b0d0000000000149"
+            ],
+            [
+                "b0d000000000015e"
+            ]
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "LED（ECU の答え）",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "head": "",
+        "format": "<template>\n    <div class=\"led-row\">\n        <span class=\"led\" :class=\"{ on: msg?.payload === true }\"></span>\n        <span>{{ msg?.payload === true ? 'ECU（NUCLEO）が答えています' : 'ECU（NUCLEO）から答えがありません' }}</span>\n    </div>\n</template>\n\n<style scoped>\n.led-row { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 4px 0; }\n.led { width: 18px; height: 18px; border-radius: 50%; background: #6b1d1d; box-shadow: inset 0 0 4px rgba(0, 0, 0, .6); flex: 0 0 auto; }\n.led.on { background: #2ecc40; box-shadow: 0 0 10px #2ecc40; }\n</style>\n",
+        "noerr": 0,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "id": "b0d0000000000147",
+        "type": "ui-template",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000134",
+        "x": 760,
+        "y": 1630,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "name": "20 秒周期の位置",
+        "label": "ECU の 20 秒周期の位置（自動のとき）",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "color": "#0d74ce",
+        "className": "",
+        "id": "b0d0000000000148",
+        "type": "ui-progress",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000134",
+        "x": 760,
+        "y": 1670,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "答えの数",
+        "label": "テスターが受けた答えの数",
+        "format": "{{msg.payload}} 件",
+        "layout": "row-spread",
+        "style": false,
+        "font": "Helvetica",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "id": "b0d0000000000149",
+        "type": "ui-text",
+        "z": "b0d0000000000001",
+        "group": "b0d0000000000134",
+        "x": 760,
+        "y": 1710,
+        "wires": [],
+        "g": "b0d0000000000950"
+    },
+    {
+        "ui": "b0d0000000000020",
+        "position": "top right",
+        "colorDefault": true,
+        "color": null,
+        "displayTime": "4",
+        "showCountdown": true,
+        "outputs": 1,
+        "allowDismiss": true,
+        "dismissText": "閉じる",
+        "allowConfirm": false,
+        "confirmText": "OK",
+        "showInput": false,
+        "inputType": "text",
+        "inputLabel": "",
+        "raw": false,
+        "className": "",
+        "name": "通知",
+        "id": "b0d000000000015e",
+        "type": "ui-notification",
+        "z": "b0d0000000000001",
+        "x": 760,
+        "y": 1750,
+        "wires": [
+            []
+        ],
+        "g": "b0d0000000000950"
+    },
+    {
+        "id": "b0d0000000000201",
+        "type": "ui-page",
+        "name": "自由配置パネル",
+        "ui": "b0d0000000000020",
+        "path": "/panel",
+        "icon": "dashboard",
+        "layout": "grid",
+        "theme": "b0d0000000000021",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 4,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "b0d0000000000202",
+        "type": "ui-group",
+        "name": "ECU パネル",
+        "page": "b0d0000000000201",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": false,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "b0d0000000000210",
+        "type": "busdojo-panel",
+        "z": "b0d0000000000001",
+        "name": "ECU パネル",
+        "group": "b0d0000000000202",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "editable": true,
+        "className": "",
+        "x": 760,
+        "y": 1910,
+        "wires": [
+            [
+                "b0d0000000000212"
+            ]
+        ],
+        "g": "b0d0000000000960"
+    },
+    {
+        "id": "b0d0000000000211",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "パネルに出す",
+        "func": "// テスターが読んだ値と ECU の設定を、パネルに渡す（仕様は説明欄）\nconst KEY = { '0C': 'rpm', '0D': 'speed', '05': 'coolant' };\nconst p = flow.get('panel') || { tx: true, mode: 'auto', speed: 40, coolant: 85 };\nconst out = { tx: p.tx, mode: p.mode, set_speed: p.speed, set_coolant: p.coolant, ecu_ok: true };\nconst o = msg.obd;\nif (o && KEY[o.pid]) out[KEY[o.pid]] = o.value;\nreturn { payload: out };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\nテスターが読んだ値と、ECU の今の設定を、パネル（busdojo-panel）に渡す。\n\n## 入力\n「応答を読む」の出力（msg.obd = { pid, name, value, unit }）\n\n## 出力（パネルへ。payload のキーが信号名）\npayload = { rpm | speed | coolant: 読んだ値（PID 0C / 0D / 05 のときだけ）, tx, mode, set_speed, set_coolant, ecu_ok: true }\n- tx / mode / set_speed / set_coolant は flow の panel（ECU の設定。無ければ { tx: true, mode: \"auto\", speed: 40, coolant: 85 }）\n- ecu_ok は答えが来たしるし（パネルの LED 用。来なくなったら「見張り」が false を送る）",
+        "x": 500,
+        "y": 1890,
+        "wires": [
+            [
+                "b0d0000000000210"
+            ]
+        ],
+        "g": "b0d0000000000960"
+    },
+    {
+        "id": "b0d0000000000212",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "パネルの操作 → ECU",
+        "func": "// パネルの操作を ECU の設定の形に直す（仕様は説明欄）\nconst MAP = { tx: 'tx', mode: 'mode', set_speed: 'speed', set_coolant: 'coolant', reset: 'reset' };\nconst t = MAP[msg.topic];\nif (!t) return null;\nreturn { topic: t, payload: msg.payload };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\nパネルのスイッチ・ボタン・スライダーの操作（msg.topic / msg.payload）を、「パネル → ECU の設定」に渡す形に直す。\n\n## 入力（パネルの出力）\n- tx：周期送信（true / false）\n- mode：\"auto\" / \"manual\"\n- set_speed：手動の車速（km/h）\n- set_coolant：水温（℃）\n- reset：最初の設定に戻す\n\n## 出力\n「パネル → ECU の設定」へ。topic を tx / mode / speed / coolant / reset に直す（payload はそのまま）。知らない topic は捨てる。",
+        "x": 1000,
+        "y": 1910,
+        "wires": [
+            [
+                "b0d000000000015f"
+            ]
+        ],
+        "g": "b0d0000000000960"
+    },
+    {
+        "id": "b0d0000000000213",
+        "type": "function",
+        "z": "b0d0000000000001",
+        "name": "見張り → パネル",
+        "func": "// 見張りの結果をパネルの ecu_ok に（仕様は説明欄）\nreturn { topic: 'ecu_ok', payload: msg.payload === true };\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "## やりたいこと\n「見張り」の 1 番目の出力（ECU が答えているか true / false）を、パネルの ecu_ok に渡す。",
+        "x": 500,
+        "y": 1930,
+        "wires": [
+            [
+                "b0d0000000000210"
+            ]
+        ],
+        "g": "b0d0000000000960"
+    },
+    {
+        "id": "b0d0000000000910",
+        "type": "group",
+        "z": "b0d0000000000001",
+        "name": "① CAN を受けて変換 → グラフ・CSV（デモバス：機器なしで動く。/dashboard/can）",
+        "style": {
+            "label": true,
+            "label-position": "nw",
+            "stroke": "#3f93cf",
+            "fill": "#3f93cf",
+            "fill-opacity": "0.08",
+            "color": "#3f93cf"
+        },
+        "nodes": [
+            "b0d0000000000011",
+            "b0d0000000000012",
+            "b0d0000000000013",
+            "b0d0000000000016",
+            "b0d0000000000014",
+            "b0d0000000000015"
+        ],
+        "x": 160,
+        "y": 45,
+        "w": 971,
+        "h": 145
+    },
+    {
+        "id": "b0d0000000000920",
+        "type": "group",
+        "z": "b0d0000000000001",
+        "name": "② USB-CAN の受信・送信（ひな形）",
+        "style": {
+            "label": true,
+            "label-position": "nw",
+            "stroke": "#3f93cf",
+            "fill": "#3f93cf",
+            "fill-opacity": "0.08",
+            "color": "#3f93cf"
+        },
+        "nodes": [
+            "b0d0000000000032",
+            "b0d0000000000034",
+            "b0d0000000000033"
+        ],
+        "x": 160,
+        "y": 265,
+        "w": 430,
+        "h": 105
+    },
+    {
+        "id": "b0d0000000000930",
+        "type": "group",
+        "z": "b0d0000000000001",
+        "name": "③ ECU 役：NUCLEO（要求 0x7E0 に 0x7E8 で答える・0x0C0 を 100 ms ごとに送る）",
+        "style": {
+            "label": true,
+            "label-position": "nw",
+            "stroke": "#e08a00",
+            "fill": "#e08a00",
+            "fill-opacity": "0.08",
+            "color": "#e08a00"
+        },
+        "nodes": [
+            "b0d0000000000102",
+            "b0d0000000000103",
+            "b0d0000000000104",
+            "b0d0000000000105",
+            "b0d0000000000106"
+        ],
+        "x": 151,
+        "y": 445,
+        "w": 689,
+        "h": 125
+    },
+    {
+        "id": "b0d0000000000940",
+        "type": "group",
+        "z": "b0d0000000000001",
+        "name": "④ テスター役：USB-CAN（1 秒ごとに回転数・車速・水温を聞いてグラフ。/dashboard/ecu）",
+        "style": {
+            "label": true,
+            "label-position": "nw",
+            "stroke": "#2e9e5b",
+            "fill": "#2e9e5b",
+            "fill-opacity": "0.08",
+            "color": "#2e9e5b"
+        },
+        "nodes": [
+            "b0d000000000010f",
+            "b0d0000000000140",
+            "b0d0000000000114",
+            "b0d0000000000115",
+            "b0d0000000000116",
+            "b0d000000000011a",
+            "b0d000000000011b",
+            "b0d0000000000117",
+            "b0d0000000000118",
+            "b0d0000000000119"
+        ],
+        "x": 115,
+        "y": 645,
+        "w": 767,
+        "h": 235
+    },
+    {
+        "id": "b0d0000000000950",
+        "type": "group",
+        "z": "b0d0000000000001",
+        "name": "⑤ 操作パネル：ダッシュボードの標準の部品で ECU とテスターを操作・表示（/dashboard/ecu-panel）",
+        "style": {
+            "label": true,
+            "label-position": "nw",
+            "stroke": "#8e5cc4",
+            "fill": "#8e5cc4",
+            "fill-opacity": "0.08",
+            "color": "#8e5cc4"
+        },
+        "nodes": [
+            "b0d0000000000150",
+            "b0d0000000000156",
+            "b0d0000000000151",
+            "b0d0000000000152",
+            "b0d0000000000153",
+            "b0d0000000000154",
+            "b0d0000000000155",
+            "b0d000000000015f",
+            "b0d0000000000157",
+            "b0d0000000000158",
+            "b0d0000000000159",
+            "b0d000000000015c",
+            "b0d0000000000143",
+            "b0d000000000014c",
+            "b0d000000000015a",
+            "b0d0000000000142",
+            "b0d0000000000144",
+            "b0d0000000000145",
+            "b0d0000000000146",
+            "b0d000000000014a",
+            "b0d000000000014b",
+            "b0d0000000000147",
+            "b0d0000000000148",
+            "b0d0000000000149",
+            "b0d000000000015e"
+        ],
+        "x": 160,
+        "y": 955,
+        "w": 699,
+        "h": 825
+    },
+    {
+        "id": "b0d0000000000960",
+        "type": "group",
+        "z": "b0d0000000000001",
+        "name": "⑥ 自由配置パネル：画面の「✎ 編集」で部品を好きな位置に置く（/dashboard/panel）",
+        "style": {
+            "label": true,
+            "label-position": "nw",
+            "stroke": "#c4508e",
+            "fill": "#c4508e",
+            "fill-opacity": "0.08",
+            "color": "#c4508e"
+        },
+        "nodes": [
+            "b0d0000000000211",
+            "b0d0000000000213",
+            "b0d0000000000210",
+            "b0d0000000000212"
+        ],
+        "x": 415,
+        "y": 1855,
+        "w": 685,
+        "h": 105
+    }
+]

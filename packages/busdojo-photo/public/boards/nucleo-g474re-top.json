@@ -1,0 +1,212 @@
+﻿{
+    "id":  "nucleo-g474re-top",
+    "name":  "NUCLEO-G474RE",
+    "subtitle":  "基板上面（MB1367C）",
+    "viewBox":  [
+                    760,
+                    540
+                ],
+    "board":  {
+                  "x":  200,
+                  "y":  10,
+                  "w":  356,
+                  "h":  420,
+                  "r":  8
+              },
+    "note":  "ピンの並び順は UM2505 の表どおり。基板上のシルク（D0 など）と突き合わせて使う。",
+    "blocks":  [
+                   {
+                       "id":  "usb",
+                       "label":  "CN1",
+                       "sub":  "micro-USB",
+                       "x":  222,
+                       "y":  16,
+                       "w":  40,
+                       "h":  30,
+                       "kind":  "usb"
+                   },
+                   {
+                       "id":  "stlink",
+                       "label":  "ST-LINK/V3E",
+                       "sub":  "書込み・COM3",
+                       "x":  272,
+                       "y":  14,
+                       "w":  110,
+                       "h":  44,
+                       "kind":  "section"
+                   },
+                   {
+                       "id":  "mcu",
+                       "label":  "STM32G474",
+                       "x":  340,
+                       "y":  170,
+                       "w":  62,
+                       "h":  62,
+                       "kind":  "chip"
+                   },
+                   {
+                       "id":  "B1",
+                       "label":  "USER",
+                       "x":  382,
+                       "y":  118,
+                       "w":  26,
+                       "h":  16,
+                       "kind":  "button"
+                   },
+                   {
+                       "id":  "B2",
+                       "label":  "RESET",
+                       "x":  330,
+                       "y":  118,
+                       "w":  26,
+                       "h":  16,
+                       "kind":  "button"
+                   }
+               ],
+    "connectors":  [
+                       {
+                           "id":  "CN7",
+                           "x":  206,
+                           "y":  74,
+                           "w":  28,
+                           "h":  336,
+                           "count":  38,
+                           "label":  "CN7",
+                           "labelSide":  "left",
+                           "dense":  true,
+                           "note":  "MORPHO 1-38"
+                       },
+                       {
+                           "id":  "CN10",
+                           "x":  522,
+                           "y":  74,
+                           "w":  28,
+                           "h":  336,
+                           "count":  38,
+                           "label":  "CN10",
+                           "labelSide":  "right",
+                           "dense":  true,
+                           "note":  "MORPHO 1-38"
+                       },
+                       {
+                           "id":  "CN6",
+                           "x":  252,
+                           "y":  300,
+                           "w":  18,
+                           "h":  112,
+                           "count":  8,
+                           "label":  "CN6",
+                           "labelSide":  "left",
+                           "pins":  [
+                                        "NC",
+                                        "IOREF",
+                                        "NRST",
+                                        "3V3",
+                                        "5V",
+                                        "GND",
+                                        "GND",
+                                        "VIN"
+                                    ]
+                       },
+                       {
+                           "id":  "CN8",
+                           "x":  296,
+                           "y":  326,
+                           "w":  18,
+                           "h":  86,
+                           "count":  6,
+                           "label":  "CN8",
+                           "labelSide":  "left",
+                           "pins":  [
+                                        "A0",
+                                        "A1",
+                                        "A2",
+                                        "A3",
+                                        "A4",
+                                        "A5"
+                                    ]
+                       },
+                       {
+                           "id":  "CN9",
+                           "x":  340,
+                           "y":  300,
+                           "w":  18,
+                           "h":  112,
+                           "count":  8,
+                           "label":  "CN9",
+                           "labelSide":  "right",
+                           "hot":  "uart",
+                           "pins":  [
+                                        "D0",
+                                        "D1",
+                                        "D2",
+                                        "D3",
+                                        "D4",
+                                        "D5",
+                                        "D6",
+                                        "D7"
+                                    ]
+                       },
+                       {
+                           "id":  "CN5",
+                           "x":  468,
+                           "y":  290,
+                           "w":  18,
+                           "h":  122,
+                           "count":  10,
+                           "label":  "CN5",
+                           "labelSide":  "left",
+                           "hot":  "can",
+                           "pins":  [
+                                        "D8",
+                                        "D9",
+                                        "D10",
+                                        "D11",
+                                        "D12",
+                                        "D13",
+                                        "GND",
+                                        "VREFP",
+                                        "D14",
+                                        "D15"
+                                    ]
+                       }
+                   ],
+    "callouts":  [
+                     {
+                         "id":  "uart",
+                         "lines":  [
+                                       "D0/D1 → PC と接続済み",
+                                       "配線不要（内部結線）"
+                                   ],
+                         "x":  16,
+                         "y":  262,
+                         "from":  [
+                                      180,
+                                      268
+                                  ],
+                         "target":  {
+                                        "conn":  "CN9",
+                                        "pin":  1
+                                    },
+                         "type":  "uart"
+                     },
+                     {
+                         "id":  "can",
+                         "lines":  [
+                                       "D14/D15 → トランシーバ",
+                                       "ここに配線する"
+                                   ],
+                         "x":  560,
+                         "y":  190,
+                         "from":  [
+                                      560,
+                                      196
+                                  ],
+                         "target":  {
+                                        "conn":  "CN5",
+                                        "pin":  9
+                                    },
+                         "type":  "can"
+                     }
+                 ]
+}

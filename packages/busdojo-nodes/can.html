@@ -1,0 +1,157 @@
+<!-- ===================== busdojo-can-bus（設定ノード） ===================== -->
+<script type="text/javascript">
+  RED.nodes.registerType('busdojo-can-bus', {
+    category: 'config',
+    defaults: {
+      name: { value: '' },
+      iface: { value: 'demo', required: true },
+      bitrate: { value: 500000, required: true, validate: RED.validators.number() },
+      channel: { value: 0, validate: RED.validators.number() },
+      python: { value: '' },
+    },
+    label: function () {
+      if (this.name) return this.name;
+      return this.iface === 'gs_usb' ? `USB-CAN ${this.bitrate / 1000}k` : 'デモバス';
+    },
+    oneditprepare: function () {
+      const toggle = () => $('.busdojo-usb-row').toggle($('#node-config-input-iface').val() === 'gs_usb');
+      $('#node-config-input-iface').on('change', toggle);
+      toggle();
+    },
+  });
+</script>
+<script type="text/html" data-template-name="busdojo-can-bus">
+  <div class="form-row">
+    <label for="node-config-input-name"><i class="fa fa-tag"></i> 名前</label>
+    <input type="text" id="node-config-input-name" placeholder="（空なら自動）">
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-iface"><i class="fa fa-plug"></i> 接続先</label>
+    <select id="node-config-input-iface">
+      <option value="demo">デモバス（機器なし。エンジンの値を流す）</option>
+      <option value="gs_usb">USB-CAN（candleLight / CANable）</option>
+    </select>
+  </div>
+  <div class="form-row busdojo-usb-row">
+    <label for="node-config-input-bitrate"><i class="fa fa-tachometer"></i> ビットレート</label>
+    <select id="node-config-input-bitrate">
+      <option value="125000">125 kbps</option>
+      <option value="250000">250 kbps</option>
+      <option value="500000">500 kbps</option>
+      <option value="1000000">1 Mbps</option>
+    </select>
+  </div>
+  <div class="form-row busdojo-usb-row">
+    <label for="node-config-input-channel"><i class="fa fa-list-ol"></i> 機器の番号</label>
+    <input type="number" id="node-config-input-channel" min="0" style="width:80px"> <span>（1 台なら 0）</span>
+  </div>
+  <div class="form-row busdojo-usb-row">
+    <label for="node-config-input-python"><i class="fa fa-terminal"></i> python</label>
+    <input type="text" id="node-config-input-python" placeholder="空なら自動（BUSDOJO_PYTHON → Python312 → python）">
+  </div>
+</script>
+<script type="text/html" data-help-name="busdojo-can-bus">
+  <p>CAN バス 1 本の設定。<code>can in</code> と <code>can out</code> がこれを共有します。</p>
+  <h3>接続先</h3>
+  <dl class="message-properties">
+    <dt>デモバス</dt>
+    <dd>機器なしで動く仮想バス。次のフレームを流します（ID と配置は架空の例）。
+      <ul>
+        <li><code>0x0C0</code>（100 ms）: byte0-1 回転数 rpm（符号なし・ビッグエンディアン）、byte2 車速 km/h、byte3 水温 +40 ℃</li>
+        <li><code>0x3E0</code>（500 ms）: byte0-1 バッテリー電圧 mV（符号なし・ビッグエンディアン）</li>
+      </ul>
+      <code>can out</code> で送ったフレームも、このバスの <code>can in</code> に届きます。</dd>
+    <dt>USB-CAN</dt>
+    <dd>candleLight / CANable（gs_usb）。python-can で開きます（<code>pip install "python-can[gs_usb]" libusb-package</code>）。
+      開くとバスに参加します（ACK を返します）。抜けたら 3 秒ごとに開き直します。
+      ほかのアプリ（書き出した exe や、別の CAN ツールなど）が同じ USB-CAN を開いていると開けません。</dd>
+  </dl>
+</script>
+
+<!-- ===================== busdojo-can-in ===================== -->
+<script type="text/javascript">
+  RED.nodes.registerType('busdojo-can-in', {
+    category: 'BusDojo（ハードウェア）',
+    color: '#FFA726',
+    defaults: {
+      name: { value: '' },
+      bus: { type: 'busdojo-can-bus', required: true },
+      ids: { value: '' },
+    },
+    inputs: 0,
+    outputs: 1,
+    icon: 'bridge.svg',
+    paletteLabel: 'can in',
+    outputLabels: ['CAN フレーム'],
+    label: function () { return this.name || (this.ids ? `can in ${this.ids}` : 'can in'); },
+  });
+</script>
+<script type="text/html" data-template-name="busdojo-can-in">
+  <div class="form-row">
+    <label for="node-input-bus"><i class="fa fa-random"></i> バス</label>
+    <input type="text" id="node-input-bus">
+  </div>
+  <div class="form-row">
+    <label for="node-input-ids"><i class="fa fa-filter"></i> ID</label>
+    <input type="text" id="node-input-ids" placeholder="例: 0x0C0, 0x3E0（空なら全部）">
+  </div>
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> 名前</label>
+    <input type="text" id="node-input-name">
+  </div>
+</script>
+<script type="text/html" data-help-name="busdojo-can-in">
+  <p>受信した CAN フレームを 1 つずつ出します。</p>
+  <h3>出力</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd><code>{ id, idHex, ext, rtr, dlc, data }</code>。<code>data</code> は Buffer
+      （<code>msg.payload.data.readUInt16BE(0)</code> のように読めます）。</dd>
+    <dt>topic <span class="property-type">string</span></dt>
+    <dd>ID の 16 進表記（例 <code>0x0C0</code>）。</dd>
+    <dt>timestamp <span class="property-type">number</span></dt>
+    <dd>受信時刻（ms）。</dd>
+  </dl>
+  <h3>設定</h3>
+  <p><b>ID</b> に書いた ID だけを通します（カンマ区切り、<code>0x</code> で 16 進）。空なら全部。</p>
+</script>
+
+<!-- ===================== busdojo-can-out ===================== -->
+<script type="text/javascript">
+  RED.nodes.registerType('busdojo-can-out', {
+    category: 'BusDojo（ハードウェア）',
+    color: '#FFA726',
+    defaults: {
+      name: { value: '' },
+      bus: { type: 'busdojo-can-bus', required: true },
+    },
+    inputs: 1,
+    outputs: 0,
+    icon: 'bridge.svg',
+    align: 'right',
+    paletteLabel: 'can out',
+    inputLabels: ['CAN フレーム'],
+    label: function () { return this.name || 'can out'; },
+  });
+</script>
+<script type="text/html" data-template-name="busdojo-can-out">
+  <div class="form-row">
+    <label for="node-input-bus"><i class="fa fa-random"></i> バス</label>
+    <input type="text" id="node-input-bus">
+  </div>
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> 名前</label>
+    <input type="text" id="node-input-name">
+  </div>
+</script>
+<script type="text/html" data-help-name="busdojo-can-out">
+  <p>CAN フレームを送ります。USB-CAN のときは<b>実際のバスに出ます</b>。</p>
+  <h3>入力</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object | array</span></dt>
+    <dd><code>{ id, data, ext }</code>。<code>id</code> は数値か <code>"0x123"</code>、<code>data</code> は 8 バイトまでの配列か Buffer、
+      <code>ext</code> は拡張 ID のとき true（省略時は ID が 0x7FF を超えたら拡張）。配列なら全部送ります。</dd>
+    <dt class="optional">topic <span class="property-type">string</span></dt>
+    <dd><code>payload.id</code> が無いときの ID。</dd>
+  </dl>
+</script>

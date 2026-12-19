@@ -1,0 +1,74 @@
+{
+  "id": "candlelight",
+  "name": "USB-CAN (candleLight)",
+  "kind": "usb-adapter",
+  "title": "CAN バスアダプタ (gs_usb)",
+  "photo": "/modules/candlelight.jpg",
+  "photoW": 900,
+  "photoH": 409,
+  "chipMarking": "candleLight fw / STM32",
+  "supply": "USB バスパワー",
+  "bitrate": "最大 1 Mbps（今回は 500k）",
+  "busPins": [
+    {
+      "name": "L",
+      "note": "CANL（緑の端子 上から1番目）"
+    },
+    {
+      "name": "H",
+      "note": "CANH（緑の端子 上から2番目）"
+    },
+    {
+      "name": "G",
+      "note": "GND（緑の端子 上から3番目）"
+    }
+  ],
+  "pinPos": {
+    "L": [
+      0.1,
+      0.42
+    ],
+    "H": [
+      0.1,
+      0.62
+    ],
+    "G": [
+      0.1,
+      0.8
+    ]
+  },
+  "wire": [],
+  "usbPos": [
+    0.98,
+    0.51
+  ],
+  "groundWire": {
+    "module": "G",
+    "conn": "CN6",
+    "connPin": 7,
+    "nucleoSignal": "GND",
+    "note": "NUCLEO と GND を共通にする（CN6-6 は SN65HVD230 の GND が使うので、その下の CN6-7）"
+  },
+  "notes": [
+    "検出は USB VID 1D50 / PID 606F（candleLight）。COM ポートは作らない（gs_usb）。",
+    "Windows では WinUSB が自動で割り当たる。python-can の gs_usb バックエンドで使える。",
+    "緑の端子は 上から L / H / G。CAN モジュールの CANH/CANL とクロスさせないこと。",
+    "バスの両端で 120Ω を有効にする。中間ノードなら外す。",
+    "G（GND）は NUCLEO の CN6-7（GND）とつなぐ。GND が共通でないとコモンモードがずれてエラーになる。"
+  ],
+  "boxes": [
+    {
+      "id": "term",
+      "label": "CAN 端子",
+      "x": 55,
+      "y": 130,
+      "w": 75,
+      "h": 230,
+      "pins": [
+        "L",
+        "H",
+        "G"
+      ]
+    }
+  ]
+}

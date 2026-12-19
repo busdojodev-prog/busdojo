@@ -1,0 +1,40 @@
+# toolchain は 1.7GB あるので管理しない（各自インストール）
+/toolchain
+
+# ファームのビルド生成物
+firmware/build/
+*.map
+*.elf
+*.bin
+# 配布用のファーム（GitHub から落としたユーザーが NUCLEO に書き込む。build.ps1 -Release で作る）
+!firmware/release/*.bin
+
+# 依存
+node_modules/
+
+# Node-RED が作るもの（マシンごと）
+/.config.*.json
+/.config.*.json.backup
+/.flows.json.backup
+/.flows_cred.json.backup
+/flows_cred.json
+/lib/
+
+# 保存したデータ
+/data/*
+!/data/.gitkeep
+
+# メーカーのマニュアル画像（著作権）。自分の写真は *-photo.jpg を使う
+packages/busdojo-photo/public/boards/nucleo-g474re.png
+
+# ログ・一時
+*.log
+.tmp/
+__pycache__/
+*.pyc
+
+# exe の書き出し先（MCP の nr_export_status がコピーする）
+/dist/
+
+# Claude Code のこの PC 用の設定（許可したツールなど。人ごとに違うので上げない）
+/.claude/
