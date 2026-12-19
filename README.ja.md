@@ -8,14 +8,14 @@ CAN（あとで KWP）から取ったデータを変換・処理するアプリ�
 ユーザーは処理の流れ（ノードの並びと線）と、各 Function ノードの「説明」に仕様を書くだけ。
 細かいコードは AI が MCP 経由で書き込み、動かして確かめる。グラフ・保存も Node-RED で行う。
 
-版：**0.1.0**（変更点は [CHANGELOG.md](CHANGELOG.md)）
+版：**0.1.1**（変更点は [CHANGELOG.md](CHANGELOG.md)）
 
 **はじめての人は [docs/GETTING-STARTED.ja.md](docs/GETTING-STARTED.ja.md)**：GitHub から落とす → AI にフローと計器を作ってもらう →
 シミュレーションで確かめる → exe に書き出して、ほかの PC で使う、までの流れ。
 
 ## 起動
 
-`start.cmd` をダブルクリック（初回は `npm install` が走る）。Node.js 22.9 以上が必要。
+`start.cmd` をダブルクリック（初回は `npm install` が走る）。Node.js 22.9 以上が必要（無い・古いときは start.cmd がそう言って止まる）。
 
 http://127.0.0.1:1880/ を開くと、上のタブで切り替えられる。
 
@@ -81,6 +81,8 @@ Claude Desktop で使うときは、設定の `mcpServers` に次を足す（パ
   "args": ["C:\\path\\to\\busdojo\\mcp\\server.js"]
 }
 ```
+
+サンプルの ① の Function（エンジンの値に変換）は、AI に書かせる見本として空にしてある。埋めるまで ① の debug には何も出ない。
 
 頼み方の例：「サンプルの ① の Function を説明どおりに埋めて」「デモバスの回転数をメーターに出すアプリを作って、exe に書き出して」
 

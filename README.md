@@ -10,7 +10,7 @@ You describe what you want (or lay out the flow and write a spec in each Functio
 the AI writes the code over MCP, runs it and checks it. Finished apps can be **exported as a single .exe**
 that runs on other Windows PCs with a double-click.
 
-Version: **0.1.0** (see [CHANGELOG.md](CHANGELOG.md))
+Version: **0.1.1** (see [CHANGELOG.md](CHANGELOG.md))
 
 **New here? Start with [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)**: download from GitHub → let the AI build a flow and
 gauges → check it with the simulation → export an .exe and use it on another PC.
@@ -20,7 +20,7 @@ gauges → check it with the simulation → export an .exe and use it on another
 
 ## Start
 
-Double-click `start.cmd` (the first run installs packages with `npm install`). Requires Node.js 22.9 or later.
+Double-click `start.cmd` (the first run installs packages with `npm install`). Requires Node.js 22.9 or later (`start.cmd` stops with a message if it is missing or too old).
 
 Open http://127.0.0.1:1880/ and switch views with the buttons at the top:
 
@@ -89,6 +89,8 @@ For Claude Desktop, add this to `mcpServers` in its settings (adjust the path):
   "args": ["C:\\path\\to\\busdojo\\mcp\\server.js"]
 }
 ```
+
+The Function in group ① of the sample ("エンジンの値に変換") is left empty on purpose, as an example for the AI to fill in. Until it is filled, the debug node in ① shows nothing.
 
 Example requests: "Fill in the Function in group ① of the sample as its description says",
 "Make an app that shows the demo bus engine speed on a gauge, and export it as an .exe".

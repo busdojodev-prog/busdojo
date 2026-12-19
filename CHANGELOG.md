@@ -6,6 +6,11 @@ The NUCLEO firmware has its own version (`FW_VERSION` in `firmware/src/main.c`; 
 版の付け方：`主.副.修正`（例 0.1.0）。BusDojo の版は `package.json` の `version`。画面の左上にも出る。
 NUCLEO のファームの版は別（`firmware/src/main.c` の `FW_VERSION`、配布用は `firmware/release/latest.json`）。
 
+## 0.1.1 (2026-12-19)
+
+- `start.cmd` checks for Node.js 22.9+ before `npm install` and says so if it is missing or too old. / `start.cmd` が `npm install` の前に Node.js（22.9 以上）を確かめ、無い・古いときはそう言って止まる
+- Docs: the Function in sample ① is empty on purpose, so its debug shows nothing at first. / 手順書に「サンプル ① の Function はわざと空。最初は debug に何も出ない」を追記
+
 ## 0.1.0 (2026-12-19)
 
 First release. / 最初の版。

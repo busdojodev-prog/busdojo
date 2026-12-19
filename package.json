@@ -1,6 +1,6 @@
 {
   "name": "busdojo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "BusDojo: 写真で配線を確かめ、Node-RED で CAN のデータを変換・処理するアプリを組む環境",
   "scripts": {

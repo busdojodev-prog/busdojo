@@ -51,6 +51,9 @@ When "Server now running" appears, open **http://127.0.0.1:1880/** in your brows
 
 The **サンプル** (Sample) tab under Program has examples in groups ①–⑥ (its description is an overview).
 
+> **The Function "エンジンの値に変換" in group ① is empty on purpose** (for practice: ask the AI to write it, step 5).
+> So right after downloading, the debug node "変換結果" in ① shows nothing even with the simulation on. Nothing is broken.
+
 ## 3. Connect hardware (if you use it)
 
 1. **Connect the NUCLEO over USB.** It appears in the photo view. If BusDojo firmware is not installed, a dialog
@@ -120,6 +123,8 @@ The first export downloads Python, so it takes a few extra minutes. The .exe is 
 
 | Symptom | What to check |
 |---|---|
+| `start.cmd` says Node.js is missing or too old | Install [Node.js](https://nodejs.org/) 22.9 or later and open it again |
+| Simulation is on but "変換結果" in ① shows nothing | The Function in ① is still empty. Ask the AI to fill it (step 5) |
 | **USB検出** (USB detection) badge is red | Is BusDojo (the `start.cmd` window) still running? |
 | Nodes have a dashed red border | That hardware (NUCLEO / USB-CAN) is not visible over USB. Reconnect it |
 | Nodes are grey with "シミュレーション停止中" | Press **▶ シミュレーション** (Simulation) |
