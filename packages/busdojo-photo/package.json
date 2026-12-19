@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "BusDojo の写真タブ（USB 検出・NUCLEO の状態・結線の表示・ファーム書き込み）を Node-RED に載せるプラグイン",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": ["node-red"],
   "node-red": {
     "version": ">=4.0.0",

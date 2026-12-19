@@ -1,0 +1,9 @@
+BusDojo
+Copyright 2026 HANDA (busdojo.dev@gmail.com)
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full text.
+
+BusDojo uses and, in exported .exe apps, bundles third-party software
+(Node.js, Node-RED, Node-RED Dashboard 2.0, Python, python-can and others).
+Each is covered by its own license.

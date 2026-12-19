@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "BusDojo：ダッシュボードの中で、メーター・グラフ・スイッチなどを自由な位置に置いて保存できるパネル",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "node-red": {
     "version": ">=4.0.0",
     "nodes": {

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "BusDojo：Node-RED のフロー（選んだタブ）を、ダッシュボードだけの単体 exe に書き出す",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": ["node-red"],
   "node-red": {
     "version": ">=4.0.0",

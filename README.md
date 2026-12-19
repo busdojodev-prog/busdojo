@@ -10,7 +10,7 @@ You describe what you want (or lay out the flow and write a spec in each Functio
 the AI writes the code over MCP, runs it and checks it. Finished apps can be **exported as a single .exe**
 that runs on other Windows PCs with a double-click.
 
-Version: **0.1.1** (see [CHANGELOG.md](CHANGELOG.md))
+Version: **0.1.2** (see [CHANGELOG.md](CHANGELOG.md))
 
 **New here? Start with [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)**: download from GitHub → let the AI build a flow and
 gauges → check it with the simulation → export an .exe and use it on another PC.
@@ -170,3 +170,25 @@ Python is looked up in this order: `BUSDOJO_PYTHON` → `%LOCALAPPDATA%\Programs
   frame (ID 0x5BD, `42 44 seq`) about once a second; when the NUCLEO receives it, the USB-CAN badge turns green
   ("届いた" = received). Meanwhile Node-RED's USB-CAN nodes pause with the status "写真タブが USB-CAN を使用中" (photo view is
   using USB-CAN). Leaving the photo view (another tab or window) returns it to Node-RED within 6 s. The demo bus always runs
+
+## License
+
+[Apache License 2.0](LICENSE). Free to use, modify, redistribute and use at work (keep the copyright notice and [NOTICE](NOTICE)).
+
+- The license does not grant permission to use the name "BusDojo" (Apache-2.0, section 6). If you distribute a modified
+  version, please give it a name that cannot be mistaken for the official one
+- Dependencies and bundled software (Node.js, Node-RED, Node-RED Dashboard 2.0, Python, python-can, etc.) are under their own licenses
+- No warranty. You are responsible for what you send on a CAN bus
+
+## Custom work (paid)
+
+BusDojo itself is free. The following is available as paid work:
+
+- Support for new hardware (USB-CAN adapters, CAN modules, other MCU boards, etc.)
+- Flows, dashboards and firmware tailored to your use
+- Other protocols such as KWP
+
+Testing is done on the bench only. Modifications that affect safety, such as rewriting a real vehicle's ECU, are not accepted.
+
+Contact **busdojo.dev@gmail.com** (what you want to do, the hardware, and when you need it).
+BusDojo is a one-person project, so replies may take a few days.

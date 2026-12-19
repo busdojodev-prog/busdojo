@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "BusDojo の Node-RED ノード（USB-CAN・デモバス・NUCLEO の CAN 受信・送信）",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": [
     "node-red",
     "can"
