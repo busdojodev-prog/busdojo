@@ -147,6 +147,21 @@ async function ensureExtracted(manifest, openPack) {
   return dir;
 }
 
+/**
+ * Edge が「英語のページを翻訳しますか？」と聞かないようにする。ダッシュボードの HTML が lang="en" なので、
+ * 日本語の Windows では毎回出る（--disable-features=Translate は今の Edge では効かなかった。2026-12-22）
+ */
+function noTranslate(appDir) {
+  const f = path.join(appDir, 'node_modules', '@flowfuse', 'node-red-dashboard', 'dist', 'index.html');
+  try {
+    const s = fs.readFileSync(f, 'utf8');
+    if (s.includes('notranslate')) return;
+    const t = s.replace(/<html([^>]*)>/i, '<html$1 translate="no">')
+      .replace(/<head>/i, '<head>\n    <meta name="google" content="notranslate">');
+    if (t !== s) fs.writeFileSync(f, t);
+  } catch (e) { log(`翻訳の案内を止められません: ${e.message}`); }
+}
+
 /* ---------------- ログ（GUI のアプリなので、画面の代わりにファイルへ） ---------------- */
 
 function startLogFile(name) {
@@ -221,10 +236,15 @@ function openWindow(url, name) {
     return null;
   }
   // このアプリ専用のプロファイル。ほかの Edge のウィンドウと混ざらず、閉じたらプロセスが終わる
-  const profile = path.join(BASE, `${safe(name)}-edge`);
+  const profile = path.join(BASE, `${safe(name)}-window`);
+  // 0.1.2 までの置き場所。Edge が Windows のアカウントで自動サインインし、パスワードや拡張機能まで同期していたので消す
+  try { fs.rmSync(path.join(BASE, `${safe(name)}-edge`), { recursive: true, force: true }); } catch {}
   const child = require('child_process').spawn(edge, [
     `--app=${url}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--disable-background-mode', '--disable-features=msEdgeStartupBoost', '--window-size=1280,860',
+    // 新しいプロファイルでも、サインイン・同期・拡張機能を始めさせない（案内や拡張機能の画面が割り込むため）。
+    // --disable-features は最後の 1 つしか効かないので、まとめて書く
+    '--disable-sync', '--disable-extensions', '--disable-features=msImplicitSignin,msEdgeStartupBoost',
+    '--disable-background-mode', '--window-size=1280,860',
   ], { windowsHide: false, stdio: 'ignore', detached: false });
   child.on('error', (e) => log(`Edge を開けません: ${e.message}`));
   return child;
@@ -371,6 +391,7 @@ async function main() {
     state.phase = '初回の準備をしています（中身を展開します）…';
     const dir = await ensureExtracted(manifest, openPack);
     const appDir = path.join(dir, 'app');
+    noTranslate(appDir);
     if (usesHardware(appDir)) await waitBusDojoClosed();
     state.phase = 'Node-RED を起動しています…';
 

@@ -14,6 +14,7 @@ NUCLEO のファームの版は別（`firmware/src/main.c` の `FW_VERSION`、�
 - **環境の準備を AI に頼める / The AI can set up the PC:** `AI-GUIDE.md` に、Node.js・Python の調べ方と入れ方（先に一覧を見せて OK をもらう） / how to check and install Node.js and Python, asking first
 - 修正：exe を `flows.json` のあるフォルダから起動すると、exe に入れたフローではなくそのファイルを読んでいた / Fixed: an .exe started from a folder containing `flows.json` loaded that file instead of its own flows
 - 修正：BusDojo の起動後に Python を入れると、起動し直すまで USB-CAN が使えなかった / Fixed: USB-CAN needed a restart if Python was installed while BusDojo was running
+- 修正：exe の画面（Edge）が Windows のアカウントで自動サインインし、同期・拡張機能・翻訳の画面が割り込んでいた。前の版の exe が作った画面用のデータは、同じ名前の新しい exe を開くと消える / Fixed: the .exe window (Edge) signed in and synced by itself, showing sync, extension and translate prompts. Data left by the old .exe is removed when a new .exe with the same name starts
 - exe は、BusDojo が動いていると「閉じてください」と出して待つ（NUCLEO・USB-CAN を使うときだけ） / .exe apps that use the hardware ask you to close BusDojo and wait
 - エラーを分かる言葉に：`send: tx full`（10 秒に 1 回にまとめる）、Python や python-can が無い、COM ポートを開けない / Clearer errors for these cases
 - はじめかた：起動した後の頼み方、npm の警告、ZIP のフォルダ名、`py` を使わないコマンド、更新のときに控えるもの / Getting started: what to ask first, npm warnings, ZIP folder name, commands without `py`, what to back up before updating
