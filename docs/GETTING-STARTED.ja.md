@@ -25,25 +25,48 @@ GitHub から落とす → 起動する → 機器をつなぐ → AI に頼む�
 
 機器が無くても、**デモバス**（BusDojo の中で回転数などの CAN を流す、にせのバス）で最後まで試せます。
 
+> **Node.js や Python を入れるのも AI に頼めます。** Claude のデスクトップアプリなど、Node.js が無くても動く AI を使うなら、
+> 手順 1 でフォルダを用意したら、そのフォルダを AI で開いて、次の文を貼ってください。手順 2 の起動まで進めてくれます。
+> ```
+> BusDojo を使えるように準備して。足りないものを調べて、インストールするものは先に一覧で見せて。私が OK したら入れて
+> ```
+> Windows の「変更を許可しますか？」が出たら、自分で確かめて「はい」を押します。自分で入れる手順は、このあとに書いてあります。
+
 ## 1. GitHub から落とす
 
 ```powershell
 git clone https://github.com/busdojodev-prog/busdojo.git
 ```
-（または GitHub の「Code → Download ZIP」で落として展開）
+（または GitHub の「Code → Download ZIP」で落として展開。ZIP のときは、フォルダの名前が `busdojo-main` になります）
 
 ## 2. 起動する
 
 フォルダの **`start.cmd`** をダブルクリックします。初回は部品のインストール（`npm install`）で数分かかります。
-「Server now running」と出たら、ブラウザで **http://127.0.0.1:1880/** を開きます。
+「Server now running」と出たら、ブラウザで **http://127.0.0.1:1880/** を開きます。黒い画面は、使っている間は閉じません。
+
+> **黒い画面に次の表示が出ても、そのまま進んで大丈夫です。**
+> `npm warn install-scripts …`、`npm notice New major version of npm available …`、
+> `[warn] Projects disabled …`、`[warn] Using unencrypted credentials`
 
 | 上のボタン | 中身 |
 |---|---|
 | 写真 | つないだ機器の写真と、配線の確認 |
 | プログラム | Node-RED のエディタ（フローの中身） |
 | ダッシュボード | 計器・グラフの画面 |
-| ▶ シミュレーション | 押している間だけ、フローが CAN で通信する（赤く点滅） |
+| ▶ シミュレーション | 押すと、フローが CAN で通信を始める（赤く点滅）。もう一度押すと止まる |
+| AI に頼む | AI への頼み方と、コピーしてそのまま貼れる例文 |
 | exe に書き出す | 作ったアプリを exe にする |
+
+### 起動したら、AI にこう頼む
+
+1. BusDojo は開いたままにして、**BusDojo のフォルダ**を AI（Claude Code など）で開く（開き方は手順 4）
+2. 次の文をコピーして、そのまま貼る
+   ```
+   サンプルの ① の Function「エンジンの値に変換」を、説明どおりに埋めて。動いたらダッシュボードで見せて
+   ```
+3. 数分待つと、AI がコードを書いて動かし、グラフを見せてくれる
+
+機器がつながっていなくても試せます。ほかの例文は、画面の上の **「AI に頼む」** にもあります。
 
 「プログラム」の「サンプル」タブに、①〜⑥ の見本があります（タブの説明欄に見取り図）。
 
@@ -52,22 +75,37 @@ git clone https://github.com/busdojodev-prog/busdojo.git
 
 ## 3. 機器をつなぐ（機器で試すとき）
 
+AI に頼むなら、手順 4 のあとで次の文を貼ります。USB の抜き差しと配線は、自分で行います。
+```
+USB-CAN と NUCLEO を使えるようにして。足りないものを調べて、インストールするものは先に一覧で見せて。私が OK したら入れて、通信できるかも確かめて
+```
+
+自分で準備するなら、次の順に進めます。
+
 1. **NUCLEO を USB でつなぐ** と、写真タブに出ます。BusDojo のファームが入っていないと
-   「**NUCLEO にファームを書き込みますか？**」と出るので、「書き込む」を押します（30 秒ほど。USB は抜かない）
+   「**NUCLEO にファームを書き込みますか？**」と出るので、「書き込む」を押します（数秒〜30 秒ほど。USB は抜かない）
 2. **CAN モジュール**：写真の NUCLEO の上にマウスを置くとメニューが出るので、「SN65HVD230」を選びます。線の通りに配線します
-3. **USB-CAN**：USB でつなぐと写真に出ます。Python 3.12 を入れて、次を 1 回実行します
-   ```powershell
-   py -3.12 -m pip install "python-can[gs_usb]" libusb-package
-   ```
+3. **USB-CAN**：USB でつなぐと写真に出ます。ただし、**挿しただけでは通信しません**。BusDojo が Python を使って開きます
+   - [Python 3.12.10](https://www.python.org/downloads/release/python-31210/) の「Windows installer (64-bit)」を入れます（3.13 以降ではなく 3.12。「Install Now」のままでよい）
+   - PowerShell を新しく開いて、次を 1 回実行します
+     ```powershell
+     & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m pip install "python-can[gs_usb]" libusb-package
+     ```
    CAN モジュールか USB-CAN の写真の上のメニューで「結線相手」を選ぶと、つながっているかを確かめます（「届いた」が緑なら OK）
 
 ## 4. AI に読み込ませる
 
-BusDojo のフォルダで AI を起動します（Claude Code の例）。BusDojo は動かしたままにします。
-```powershell
-cd busdojo
-claude
-```
+BusDojo のフォルダを AI で開きます（Claude Code の例）。BusDojo は動かしたままにします。普通のチャット画面からは操作できません。
+
+- **Claude のデスクトップアプリ**：Code の画面で、BusDojo のフォルダを選ぶ
+- **ターミナル**：
+  ```powershell
+  cd <BusDojo のフォルダ>
+  claude
+  ```
+
+フォルダの場所は、BusDojo の画面の「AI に頼む」に出ています。
+
 `/mcp` と打って **`busdojo`** が connected になっていれば準備完了です（初回は「使うか」と聞かれるので許可）。
 AI は `CLAUDE.md` と `AI-GUIDE.md` を読んで、BusDojo の使い方を知ります。
 
@@ -95,6 +133,8 @@ AI は `CLAUDE.md` と `AI-GUIDE.md` を読んで、BusDojo の使い方を知�
 上の帯の **「▶ シミュレーション」** を押すと、フローが CAN で通信を始めます（ボタンが赤く点滅）。
 「ダッシュボード」で計器が動くか見ます。止めるときはもう一度押します。AI も確かめるときに自分で ON / OFF します。
 
+確かめ終わったら止めておきます。サンプル ① は、動いている間 `data\engine-log.csv` に 1 秒に 1 行ずつ書き足します。
+
 ## 7. exe に書き出す
 
 AI に頼むか、自分で書き出します。
@@ -109,17 +149,33 @@ AI に頼むか、自分で書き出します。
 - exe を **ダブルクリック** すると、ダッシュボードだけの画面（Edge のアプリ表示）が開きます。閉じるとアプリも止まります
 - **ほかの PC** へは、exe 1 つをコピーするだけです（Node.js も Python も要りません。Windows と Edge は要ります）
 - exe は **いつも通信します**（シミュレーションのボタンはありません）。NUCLEO・USB-CAN をつないでから起動します
-- 同じ PC で BusDojo を動かしたままだと、機器を取り合います。exe を使うときは BusDojo（`start.cmd` の画面）を閉じます
+- 同じ PC で BusDojo を動かしたままだと、機器を取り合います。exe を使うときは BusDojo（`start.cmd` の画面）を閉じます（動いたままなら、exe が「閉じてください」と出して待ちます）
 - 保存したデータは `ドキュメント\BusDojo\<名前>`。署名していないので、初めて開くと SmartScreen が出ます（「詳細情報」→「実行」）
+
+## 新しい版にするとき
+
+作ったものは、次の場所に入っています。**更新の前に、別の場所へコピーしておいてください。**
+
+- `flows.json`：フローとダッシュボード
+- `panels\`：自由配置パネルの配置
+- `data\`：保存したデータ
+
+ZIP で落としたときは、新しい版を別のフォルダに展開し、上の 3 つをコピーします。
+Git で落としたときも、`flows.json` を変えていると `git pull` が止まることがあります。
+サンプルも `flows.json` に入っているので、コピーするとサンプルは前の版のままになります。
 
 ## 困ったとき
 
 | こんなとき | 見るところ |
 |---|---|
-| `start.cmd` で「Node.js が見つかりません」「古いです」 | [Node.js](https://nodejs.org/) 22.9 以上を入れて、開き直す |
+| `start.cmd` で「Node.js が見つかりません」「古いです」 | [Node.js](https://nodejs.org/) 22.9 以上を入れて、開き直す（AI にも頼める。手順 0） |
+| 次に何をすればよいか分からない | 画面の上の「AI に頼む」を押し、例文をコピーして AI に貼る |
+| 「CAN の相手から返事がありません」（`send: tx full`） | NUCLEO が送った先に、返事をする機器がいない。USB-CAN の準備（手順 3 の 3）・配線・終端抵抗を確かめる。NUCLEO だけをつないでいるなら、出ても問題ない |
+| ノードに「Python 3.12 が見つかりません」「python-can が未インストール」 | 手順 3 の 3。入れると、数秒で自動でつながる（起動し直さなくてよい） |
+| 「COM○ を開けません」 | 書き出した exe や、ほかのシリアル通信のソフトが NUCLEO を使っていないか |
 | シミュレーション中なのに ① の「変換結果」に何も出ない | ① の Function は空のまま。AI に埋めてもらう（手順 5） |
 | 上の「USB検出」が赤 | BusDojo（`start.cmd` の画面）が止まっていないか |
 | ノードが赤い点線 | その機器（NUCLEO / USB-CAN）が USB に見えていない。挿し直す |
 | ノードが灰色で「シミュレーション停止中」 | 「▶ シミュレーション」を押す |
-| AI が BusDojo につながらない | BusDojo が動いているか。AI を BusDojo のフォルダで起動したか（`/mcp` で確かめる） |
+| AI が BusDojo につながらない | BusDojo が動いているか。AI を BusDojo のフォルダで開いたか（`/mcp` で確かめる）。Node.js を入れた直後なら、AI の会話を開き直す |
 | exe の画面が出ない | `%LOCALAPPDATA%\BusDojoApps\<名前>.log` を AI に見せる |

@@ -8,7 +8,7 @@ CAN（あとで KWP）から取ったデータを変換・処理するアプリ�
 ユーザーは処理の流れ（ノードの並びと線）と、各 Function ノードの「説明」に仕様を書くだけ。
 細かいコードは AI が MCP 経由で書き込み、動かして確かめる。グラフ・保存も Node-RED で行う。
 
-版：**0.1.2**（変更点は [CHANGELOG.md](CHANGELOG.md)）
+版：**0.1.3**（変更点は [CHANGELOG.md](CHANGELOG.md)）
 
 **はじめての人は [docs/GETTING-STARTED.ja.md](docs/GETTING-STARTED.ja.md)**：GitHub から落とす → AI にフローと計器を作ってもらう →
 シミュレーションで確かめる → exe に書き出して、ほかの PC で使う、までの流れ。
@@ -16,6 +16,7 @@ CAN（あとで KWP）から取ったデータを変換・処理するアプリ�
 ## 起動
 
 `start.cmd` をダブルクリック（初回は `npm install` が走る）。Node.js 22.9 以上が必要（無い・古いときは start.cmd がそう言って止まる）。
+Node.js や Python を入れるところから AI に頼むこともできる（[はじめかた](docs/GETTING-STARTED.ja.md) の手順 0）。
 
 http://127.0.0.1:1880/ を開くと、上のタブで切り替えられる。
 
@@ -24,6 +25,16 @@ http://127.0.0.1:1880/ を開くと、上のタブで切り替えられる。
 | 写真 | USB で見えた NUCLEO・USB-CAN の写真に、モジュールの結線と状態を描く。右はピン・NUCLEO の状態 |
 | プログラム | Node-RED のエディタ（`/editor/`。別タブでも開ける） |
 | ダッシュボード | グラフなど（`/dashboard`） |
+
+### 起動したら、AI にこう頼む
+
+BusDojo を開いたまま、**このフォルダ**を AI（Claude Code など）で開いて、次の文を貼る。機器がなくても試せる。
+
+```
+サンプルの ① の Function「エンジンの値に変換」を、説明どおりに埋めて。動いたらダッシュボードで見せて
+```
+
+ほかの例文は、画面の上の「AI に頼む」にある（コピーして貼れる）。
 
 ## シミュレーション（CAN の通信を始める・止める）
 
@@ -117,7 +128,7 @@ http://127.0.0.1:1880/dashboard/panel は自由配置パネルの見本：画面
 - 書き出すのは **デプロイ済み** のフロー。初回の起動で `%LOCALAPPDATA%\BusDojoApps\<名前>-<日時>` に展開する（2 回目からはすぐ起動）
 - file ノードの保存先は `ドキュメント\BusDojo\<名前>`
 - 自由配置パネルの配置も入る。exe の画面で編集を許すかは書き出すときに選ぶ。exe で保存した配置は `ドキュメント\BusDojo\<名前>\panels`
-- 同じ PC で BusDojo（Node-RED）を動かしたままだと、NUCLEO の COM ポートと USB-CAN を取り合う。どちらか一方だけ動かす
+- 同じ PC で BusDojo（Node-RED）を動かしたままだと、NUCLEO の COM ポートと USB-CAN を取り合う。どちらか一方だけ動かす（BusDojo が動いていると、exe は閉じられるまで待つ）
 - 署名していないので、初めて開くと SmartScreen が出る（「詳細情報」→「実行」）
 - 作業用フォルダは `%LOCALAPPDATA%\BusDojo\export\<日時>-<名前>`。Python は `export-cache` に一度だけ用意して使い回す
 
@@ -126,10 +137,11 @@ http://127.0.0.1:1880/dashboard/panel は自由配置パネルの見本：画面
 バス設定（`busdojo-can-bus`）の接続先を「USB-CAN」にする。candleLight / CANable（gs_usb）を python-can で開く。
 
 ```powershell
-py -3.12 -m pip install "python-can[gs_usb]" libusb-package
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m pip install "python-can[gs_usb]" libusb-package
 ```
 
-python は `BUSDOJO_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` → `python` の順に探す。
+python は `BUSDOJO_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` → `%ProgramFiles%\Python312\python.exe` → `python` の順に探す。
+開くたびに探し直すので、BusDojo の起動後に入れても、起動し直さずに使える。
 
 ## 写真タブ
 

@@ -16,6 +16,8 @@ const { toFrame, hexId, parseIdList, errorThrottle } = require('./can');
 const { sim, SIM_OFF_TEXT } = require('./sim');
 
 const NUCLEO_KEY = Symbol.for('busdojo.nucleo');
+const TX_ISSUE_SHOW_MS = 3000; // 最後のエラーからこの間、ノードの状態を赤にする
+const TX_ISSUE_REPEAT_MS = 10000;
 
 function hub() { return global[NUCLEO_KEY] || null; }
 
@@ -24,6 +26,7 @@ function nucleoStatus(extra) {
   const h = hub();
   if (!h) return { fill: 'red', shape: 'ring', text: '写真タブのプラグインがありません' };
   const s = h.status();
+  if (!s.opened && s.port && s.error) return { fill: 'red', shape: 'ring', text: `${s.port} を開けません（ほかのソフトが使用中？）` };
   if (!s.opened) return { fill: 'red', shape: 'ring', text: `NUCLEO 未接続${s.port ? `（${s.port}）` : ''}` };
   const ver = s.fwVersion ? String(s.fwVersion).replace(/^.*?(\d+\.\d+\.\d+).*$/, '$1') : '?';
   const joined = s.participating ? '参加' : '監視';
@@ -64,6 +67,8 @@ module.exports = function (RED) {
     RED.nodes.createNode(this, config);
     const node = this;
     let count = 0;
+    let txIssue = null; // NUCLEO から返った送信エラー { text, at }
+    let txIssueSaidAt = 0;
     let waiting = false; // NUCLEO の確認中（起動直後）。エラーにせず、状態表示だけ
     const h = hub();
     const errs = errorThrottle();
@@ -71,11 +76,21 @@ module.exports = function (RED) {
       if (!sim().active) node.status(nucleoStatus());
       else if (waiting) node.status({ fill: 'yellow', shape: 'ring', text: 'NUCLEO の確認中…' });
       else if (errs.message) node.status({ fill: 'red', shape: 'ring', text: `送れない（${errs.dropped}）: ${errs.message}`.slice(0, 60) });
+      else if (txIssue && Date.now() - txIssue.at < TX_ISSUE_SHOW_MS) node.status({ fill: 'red', shape: 'ring', text: txIssue.text.slice(0, 60) });
       else node.status(nucleoStatus(`tx ${count}`));
     };
     const timer = setInterval(tick, 1000);
     tick();
-    const onTxError = (m) => node.error(m);
+    // 100 ms ごとの送信では同じエラーが続くので、debug に出すのは 10 秒に 1 回。続いている間はノードの状態に出す
+    const onTxError = (m) => {
+      if (!sim().active) return;
+      const now = Date.now();
+      const same = txIssue && txIssue.text === m;
+      txIssue = { text: m, at: now };
+      if (same && now - txIssueSaidAt < TX_ISSUE_REPEAT_MS) return;
+      txIssueSaidAt = now;
+      node.error(m);
+    };
     if (h) h.on('txerror', onTxError);
     node.on('input', (msg, send, done) => {
       if (!sim().active) { waiting = false; done(); return; } // シミュレーションが止まっている間は送らない

@@ -232,21 +232,26 @@ function openWindow(url, name) {
 
 /* ---------------- 起動中・失敗の画面（Node-RED が動くまで、ここで答える） ---------------- */
 
-const state = { app: '', title: '', phase: '起動しています…', ready: false, error: null, dashboard: '/dashboard' };
+const state = { app: '', title: '', phase: '起動しています…', ready: false, error: null, notice: null, dashboard: '/dashboard' };
+let skipNotice = false; // 「このまま開く」が押された
 
 function loadingPage() {
   return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${state.title.replace(/</g, '&lt;')}</title>
 <style>body{margin:0;font-family:"Segoe UI","Yu Gothic UI",sans-serif;background:#f6f7f9;color:#222;display:flex;align-items:center;justify-content:center;height:100vh}
 .box{max-width:560px;padding:32px;text-align:center}.t{font-size:20px;margin-bottom:14px}.p{color:#555}.e{color:#b00020;white-space:pre-wrap;text-align:left;font-size:13px;margin-top:16px;background:#fff;border:1px solid #f0c0c0;padding:12px;border-radius:6px}
+.n{white-space:pre-wrap;text-align:left;font-size:14px;line-height:1.7;margin-top:16px;background:#fff8e6;border:1px solid #f0d48a;padding:14px;border-radius:6px}.n button{display:block;margin:12px 0 0 auto;padding:6px 12px;font-size:13px}
 .spin{width:28px;height:28px;border:3px solid #cfd6df;border-top-color:#0d74ce;border-radius:50%;margin:0 auto 18px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}</style></head>
-<body><div class="box"><div class="spin" id="spin"></div><div class="t" id="t"></div><div class="p" id="p">起動しています…</div><div class="e" id="e" hidden></div></div>
+<body><div class="box"><div class="spin" id="spin"></div><div class="t" id="t"></div><div class="p" id="p">起動しています…</div><div class="n" id="n" hidden><span id="nt"></span><button id="nb">このまま開く</button></div><div class="e" id="e" hidden></div></div>
 <script>
 document.getElementById('t').textContent = ${JSON.stringify(state.title)};
+document.getElementById('nb').onclick = () => fetch('/__busdojo/continue', { method: 'POST' });
 async function poll(){
   try{
     const s = await (await fetch('/__busdojo/state',{cache:'no-store'})).json();
     if (s.ready) { location.replace(s.dashboard); return; }
     document.getElementById('p').textContent = s.phase;
+    document.getElementById('n').hidden = !s.notice;
+    document.getElementById('nt').textContent = s.notice || '';
     if (s.error) { const e = document.getElementById('e'); e.hidden = false; e.textContent = s.error; document.getElementById('spin').hidden = true; return; }
   }catch(e){}
   setTimeout(poll, 500);
@@ -258,6 +263,39 @@ poll();
 function stateJson(res) {
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(state));
+}
+
+/* ---------------- BusDojo が動いていないか（NUCLEO・USB-CAN の取り合い） ---------------- */
+
+/** 入っているフローが NUCLEO か USB-CAN を使うか */
+function usesHardware(appDir) {
+  try {
+    const flows = JSON.parse(fs.readFileSync(path.join(appDir, 'flows.json'), 'utf8'));
+    return flows.some((n) => /^busdojo-nucleo-/.test(n.type) || (n.type === 'busdojo-can-bus' && n.iface === 'gs_usb'));
+  } catch { return false; }
+}
+
+/** この PC で BusDojo（start.cmd）が動いているか */
+async function busDojoRunning() {
+  const p = Number(process.env.BUSDOJO_NR_PORT) || 1880;
+  try {
+    const r = await fetch(`http://127.0.0.1:${p}/api/version`, { signal: AbortSignal.timeout(1000) });
+    const j = await r.json();
+    return !!j && j.app === 'busdojo';
+  } catch { return false; }
+}
+
+/** BusDojo が動いていたら、閉じてもらうまで待つ（画面の「このまま開く」でも進む） */
+async function waitBusDojoClosed() {
+  if (!(await busDojoRunning())) return;
+  log('BusDojo が動いています。NUCLEO・USB-CAN を取り合うので、閉じるのを待ちます');
+  state.phase = '';
+  state.notice = 'BusDojo（start.cmd の画面）が動いています。\nNUCLEO と USB-CAN は同時に使えないので、BusDojo を閉じてください。閉じると自動で始まります。';
+  while (!skipNotice && (await busDojoRunning())) await new Promise((r) => setTimeout(r, 700));
+  state.notice = null;
+  if (skipNotice) { log('BusDojo が動いたまま開きます（画面で選ばれた）'); return; }
+  state.phase = 'BusDojo が閉じました。始めます…';
+  await new Promise((r) => setTimeout(r, 2000)); // COM ポートが空くまで少し待つ
 }
 
 /* ---------------- 本体 ---------------- */
@@ -286,6 +324,7 @@ async function main() {
   let nodeRedApp = null;
   const server = http.createServer((req, res) => {
     if (req.url.startsWith('/__busdojo/state')) return stateJson(res);
+    if (req.method === 'POST' && req.url === '/__busdojo/continue') { skipNotice = true; return stateJson(res); }
     if (nodeRedApp) return nodeRedApp(req, res);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(loadingPage());
@@ -332,6 +371,7 @@ async function main() {
     state.phase = '初回の準備をしています（中身を展開します）…';
     const dir = await ensureExtracted(manifest, openPack);
     const appDir = path.join(dir, 'app');
+    if (usesHardware(appDir)) await waitBusDojoClosed();
     state.phase = 'Node-RED を起動しています…';
 
     // USB-CAN 用の Python（同梱していれば使う）
@@ -354,7 +394,9 @@ async function main() {
     const app = express();
     const settings = {
       userDir: appDir,
-      flowFile: 'flows.json',
+      // 絶対パスで渡す。'flows.json' だけだと、Node-RED は先に「起動した場所」の flows.json を探すので、
+      // BusDojo のフォルダなどから起動したとき、exe に入れたフローではない方を読んでしまう
+      flowFile: path.join(appDir, 'flows.json'),
       credentialSecret: false,
       httpAdminRoot: false, // エディタと管理 API は出さない
       httpNodeRoot: '/',

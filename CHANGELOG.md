@@ -6,6 +6,18 @@ The NUCLEO firmware has its own version (`FW_VERSION` in `firmware/src/main.c`; 
 版の付け方：`主.副.修正`（例 0.1.0）。BusDojo の版は `package.json` の `version`。画面の左上にも出る。
 NUCLEO のファームの版は別（`firmware/src/main.c` の `FW_VERSION`、配布用は `firmware/release/latest.json`）。
 
+## 0.1.3 (2026-12-22)
+
+まっさらな PC で、はじめての人として使ってみて見つかった所を直した。 / Fixes from trying BusDojo on a fresh PC as a first-time user.
+
+- **「AI に頼む」ボタン / "Ask the AI" button:** 開くフォルダと、コピーして貼れる例文 / the folder to open and example requests to copy
+- **環境の準備を AI に頼める / The AI can set up the PC:** `AI-GUIDE.md` に、Node.js・Python の調べ方と入れ方（先に一覧を見せて OK をもらう） / how to check and install Node.js and Python, asking first
+- 修正：exe を `flows.json` のあるフォルダから起動すると、exe に入れたフローではなくそのファイルを読んでいた / Fixed: an .exe started from a folder containing `flows.json` loaded that file instead of its own flows
+- 修正：BusDojo の起動後に Python を入れると、起動し直すまで USB-CAN が使えなかった / Fixed: USB-CAN needed a restart if Python was installed while BusDojo was running
+- exe は、BusDojo が動いていると「閉じてください」と出して待つ（NUCLEO・USB-CAN を使うときだけ） / .exe apps that use the hardware ask you to close BusDojo and wait
+- エラーを分かる言葉に：`send: tx full`（10 秒に 1 回にまとめる）、Python や python-can が無い、COM ポートを開けない / Clearer errors for these cases
+- はじめかた：起動した後の頼み方、npm の警告、ZIP のフォルダ名、`py` を使わないコマンド、更新のときに控えるもの / Getting started: what to ask first, npm warnings, ZIP folder name, commands without `py`, what to back up before updating
+
 ## 0.1.2 (2026-12-19)
 
 - License: Apache License 2.0 (`LICENSE`, `NOTICE`, `license` in each `package.json`). / ライセンスを Apache License 2.0 にした

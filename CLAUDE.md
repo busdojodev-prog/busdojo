@@ -11,6 +11,7 @@ Node-RED のフローを触るときは、先に `AI-GUIDE.md` を読む（MCP �
 **ユーザーに「○○を作って」と頼まれたら、`AI-GUIDE.md` の「アプリを一通り作る」に従う**：
 準備の確認 → 新しいタブでフロー → ダッシュボードに計器 → シミュレーションで確かめる（`nr_simulation`・`nr_debug`・`nr_screenshot`）
 → 頼まれたら exe に書き出す（`nr_export` → `nr_export_status`。exe は `dist/` に置かれる）。人向けの説明は `docs/GETTING-STARTED.md`（英語）と `docs/GETTING-STARTED.ja.md`（日本語）。ユーザーが英語で頼んだら英語で答える。
+**「使えるように準備して」「USB-CAN を使えるようにして」と頼まれたら、`AI-GUIDE.md` の「環境を準備する」に従う**（調べる → 入れるものを一覧で見せて OK をもらう → 入れる → 確かめる。OK の前に入れない）。
 BusDojo（Node-RED）が動いていないと MCP は使えない。動いていなければ、ユーザーに `start.cmd` を起動してもらう。
 残っている作業と、確かめていないことは `TODO.md` にある（作業を始める前に読む。片付けたら更新する）。版と変更点は `CHANGELOG.md`（版を上げたら書く）。
 

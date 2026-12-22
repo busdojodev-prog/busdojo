@@ -10,7 +10,7 @@ You describe what you want (or lay out the flow and write a spec in each Functio
 the AI writes the code over MCP, runs it and checks it. Finished apps can be **exported as a single .exe**
 that runs on other Windows PCs with a double-click.
 
-Version: **0.1.2** (see [CHANGELOG.md](CHANGELOG.md))
+Version: **0.1.3** (see [CHANGELOG.md](CHANGELOG.md))
 
 **New here? Start with [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)**: download from GitHub → let the AI build a flow and
 gauges → check it with the simulation → export an .exe and use it on another PC.
@@ -21,6 +21,7 @@ gauges → check it with the simulation → export an .exe and use it on another
 ## Start
 
 Double-click `start.cmd` (the first run installs packages with `npm install`). Requires Node.js 22.9 or later (`start.cmd` stops with a message if it is missing or too old).
+You can also ask the AI to install Node.js and Python for you ([Getting started](docs/GETTING-STARTED.md), step 0).
 
 Open http://127.0.0.1:1880/ and switch views with the buttons at the top:
 
@@ -29,6 +30,16 @@ Open http://127.0.0.1:1880/ and switch views with the buttons at the top:
 | 写真 (Photo) | Photos of the NUCLEO / USB-CAN detected over USB, with the module wiring and its status. The right panel shows pins and NUCLEO status |
 | プログラム (Program) | The Node-RED editor (`/editor/`; can also be opened in another tab) |
 | ダッシュボード (Dashboard) | Gauges and charts (`/dashboard`) |
+
+### Once it is running, ask the AI this
+
+Keep BusDojo open, open **this folder** in your AI (e.g. Claude Code) and paste this. No hardware is needed.
+
+```
+Fill in the Function "エンジンの値に変換" in group ① of the sample as its description says. When it works, show me the dashboard
+```
+
+**AI に頼む** (Ask the AI) in the top bar has more example requests to copy (in Japanese).
 
 ## Simulation (start / stop CAN communication)
 
@@ -133,6 +144,7 @@ Sending from the NUCLEO requires firmware 0.4.0 or later.
 - Free-layout panel layouts are included. Whether the panel can be edited in the .exe is chosen at export time; layouts saved in the
   .exe go to `Documents\BusDojo\<name>\panels`
 - Do not run BusDojo (Node-RED) and the .exe at the same time on one PC — they compete for the NUCLEO COM port and the USB-CAN
+  (if BusDojo is running, the .exe waits until you close it)
 - The .exe is not signed, so SmartScreen appears on first launch ("More info" → "Run anyway")
 - Work folder: `%LOCALAPPDATA%\BusDojo\export\<timestamp>-<name>`; Python is prepared once in `export-cache` and reused
 
@@ -141,10 +153,11 @@ Sending from the NUCLEO requires firmware 0.4.0 or later.
 Set the bus config (`busdojo-can-bus`) to "USB-CAN". candleLight / CANable (gs_usb) adapters are opened with python-can.
 
 ```powershell
-py -3.12 -m pip install "python-can[gs_usb]" libusb-package
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m pip install "python-can[gs_usb]" libusb-package
 ```
 
-Python is looked up in this order: `BUSDOJO_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` → `python`.
+Python is looked up in this order: `BUSDOJO_PYTHON` → `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` → `%ProgramFiles%\Python312\python.exe` → `python`.
+It is looked up every time the adapter is opened, so installing it while BusDojo is running works without a restart.
 
 ## Photo view
 

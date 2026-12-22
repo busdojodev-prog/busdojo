@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BusDojo</title>
-<link rel="stylesheet" href="/style.css?v=20261219o">
-<link rel="stylesheet" href="/shell.css?v=20261219o">
+<link rel="stylesheet" href="/style.css?v=20261222a">
+<link rel="stylesheet" href="/shell.css?v=20261222a">
 </head>
 <body>
 <div id="app">
@@ -21,6 +21,7 @@
     <button id="btnSim" class="sim-btn" title="押すとシミュレーションを始めます。シミュレーション中だけ、Node-RED のフローが CAN（USB-CAN・NUCLEO・デモバス）で通信します">▶ シミュレーション</button>
     <div class="spacer"></div>
     <button id="btnPopDash" class="shell-btn" hidden title="ダッシュボードで今見ているページを、ブラウザの別のタブで開く">このページを別タブで ↗</button>
+    <button id="btnAskAi" class="shell-btn ask-btn" title="AI（Claude Code など）への頼み方と、そのまま貼れる例文">AI に頼む</button>
     <button id="btnExport" class="shell-btn" title="選んだタブを、ダッシュボードだけの単体アプリ（exe）にする">exe に書き出す</button>
     <a class="shell-link" href="/editor/" target="_blank" rel="noopener" title="Node-RED のエディタを別のタブで開く">エディタを別タブで ↗</a>
   </header>
@@ -82,7 +83,7 @@
     <h2 id="fwDlgTitle">NUCLEO にファームを書き込みますか？</h2>
     <p id="fwDlgMsg" class="xp-note"></p>
     <ul class="fw-dlg-notes">
-      <li>書き込みは、NUCLEO の USB ドライブ（<b id="fwDlgDrive">D:</b>）にファームをコピーして行います（30 秒ほど）。</li>
+      <li>書き込みは、NUCLEO の USB ドライブ（<b id="fwDlgDrive">D:</b>）にファームをコピーして行います（数秒〜30 秒ほど）。</li>
       <li>NUCLEO の中に入っているプログラムは、BusDojo のファームに置き換わります。</li>
       <li>書き込みが終わるまで、USB は抜かないでください。</li>
     </ul>
@@ -92,6 +93,22 @@
       <button id="fwDlgLater">あとで</button>
       <button id="fwDlgGo" class="xp-primary">書き込む</button>
     </div>
+  </div>
+</div>
+<!-- AI への頼み方（app.js の openAskAi）。例文はそのままコピーして貼れる -->
+<div id="askDlg" class="xp-back" hidden>
+  <div class="xp-dlg ask-dlg" role="dialog" aria-labelledby="askTitle">
+    <h2 id="askTitle">AI に頼む</h2>
+    <p class="xp-note">BusDojo は、フローもコードも AI に頼んで作れます。機器がつながっていなくても試せます。</p>
+    <ol class="ask-steps">
+      <li>BusDojo は<b>開いたまま</b>にします（<code>start.cmd</code> の黒い画面も閉じない）。</li>
+      <li>AI（Claude Code など）で、<b>次のフォルダ</b>を開きます。普通のチャット画面からは操作できません。
+        <div class="ask-copy"><code id="askDir">—</code><button data-copy="askDir">コピー</button></div></li>
+      <li><code>busdojo</code> を使うか聞かれたら、許可します。</li>
+      <li>下の例文をコピーして、そのまま貼ります。</li>
+    </ol>
+    <div id="askList"></div>
+    <div class="xp-btns"><span id="askStatus" class="xp-status" role="status"></span><button id="askClose">閉じる</button></div>
   </div>
 </div>
 <div id="exportDlg" class="xp-back" hidden>
@@ -112,10 +129,10 @@
     </div>
   </div>
 </div>
-<script src="/board.js?v=20261219o"></script>
-<script src="/topview.js?v=20261219o"></script>
-<script src="/wiring.js?v=20261219o"></script>
-<script src="/photoview.js?v=20261219o"></script>
-<script src="/app.js?v=20261219o"></script>
+<script src="/board.js?v=20261222a"></script>
+<script src="/topview.js?v=20261222a"></script>
+<script src="/wiring.js?v=20261222a"></script>
+<script src="/photoview.js?v=20261222a"></script>
+<script src="/app.js?v=20261222a"></script>
 </body>
 </html>

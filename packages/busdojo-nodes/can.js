@@ -33,10 +33,23 @@ function hexId(id, ext) {
 function findPython(configured) {
   if (configured) return configured;
   if (process.env.BUSDOJO_PYTHON) return process.env.BUSDOJO_PYTHON;
-  const local = process.env.LOCALAPPDATA
-    && path.join(process.env.LOCALAPPDATA, 'Programs', 'Python', 'Python312', 'python.exe');
-  if (local && fs.existsSync(local)) return local;
+  // python.org のインストーラーと winget の入れ先（自分だけ / 全員）
+  const places = [
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Python', 'Python312', 'python.exe'),
+    process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Python312', 'python.exe'),
+  ];
+  const found = places.find((f) => f && fs.existsSync(f));
+  if (found) return found;
   return process.platform === 'win32' ? 'python' : 'python3';
+}
+
+/** 橋渡しが終わったときの出力から、Python の準備が足りないかを見る（足りなければ、何をすればよいかを返す） */
+function pythonSetupHint(errText, code) {
+  const t = String(errText || '');
+  if (/No module named/.test(t)) return 'USB-CAN 用の部品（python-can）が未インストール：はじめかたの手順 3';
+  // Microsoft Store の案内用の python.exe（本物の Python が無いとき）は 9009 で終わる
+  if (code === 9009 || /Microsoft Store|Python was not found/i.test(t)) return 'Python 3.12 が見つかりません：はじめかたの手順 3';
+  return null;
 }
 
 /** "0x0C0, 0x3E0 , 192" → Set([192, 992, 192])。空なら null（全部通す） */
@@ -157,7 +170,7 @@ class DemoBus extends EventEmitter {
 class BridgeBus extends EventEmitter {
   constructor({ python, bitrate, channel, log }) {
     super();
-    this.python = python;
+    this.python = python; // 文字列か、開くたびに探す関数（BusDojo の起動後に Python を入れても見つかるように）
     this.bitrate = bitrate;
     this.channel = channel;
     this.log = log;
@@ -171,9 +184,10 @@ class BridgeBus extends EventEmitter {
     this.closed = false;
     if (this.child) return;
     this.emit('state', { ok: null, text: '起動中' });
+    const python = typeof this.python === 'function' ? this.python() : this.python;
     let child;
     try {
-      child = spawn(this.python, ['-u', BRIDGE, '--bitrate', String(this.bitrate), '--channel', String(this.channel), '--parent-pid', String(process.pid)],
+      child = spawn(python, ['-u', BRIDGE, '--bitrate', String(this.bitrate), '--channel', String(this.channel), '--parent-pid', String(process.pid)],
         { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
       this.fail(`python を起動できません: ${e.message}`);
@@ -194,11 +208,16 @@ class BridgeBus extends EventEmitter {
     let errText = '';
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (d) => { errText = (errText + d).slice(-2000); });
-    child.on('error', (e) => this.fail(`python を起動できません（${this.python}）: ${e.message}`));
+    child.on('error', (e) => {
+      if (this.child === child) this.child = null; // 残すと、次の start() が何もしない
+      this.fail(e.code === 'ENOENT' ? 'Python 3.12 が見つかりません：はじめかたの手順 3' : `python を起動できません（${python}）: ${e.message}`);
+    });
     child.on('exit', (code) => {
       if (this.child === child) this.child = null;
       this.ready = false;
       if (this.closed) return;
+      const hint = pythonSetupHint(errText, code);
+      if (hint) { this.fail(hint); return; }
       const tail = errText.trim().split('\n').slice(-1)[0];
       this.fail(`橋渡しが終了しました（code ${code}）${tail ? `: ${tail}` : ''}`);
     });
@@ -260,7 +279,7 @@ module.exports = function (RED) {
 
     if (node.iface === 'gs_usb') {
       node.bus = new BridgeBus({
-        python: findPython(config.python), bitrate: node.bitrate, channel: node.channel, log: node,
+        python: () => findPython(config.python), bitrate: node.bitrate, channel: node.channel, log: node,
       });
     } else {
       node.bus = new DemoBus();
@@ -417,4 +436,4 @@ module.exports.toFrame = toFrame;
 module.exports.hexId = hexId;
 module.exports.parseIdList = parseIdList;
 module.exports.errorThrottle = errorThrottle;
-module.exports._test = { parseIdList, toFrame, hexId, DemoBus };
+module.exports._test = { parseIdList, toFrame, hexId, DemoBus, pythonSetupHint };

@@ -21,13 +21,45 @@ BusDojo は、CAN（あとで KWP）から取ったデータを変換・処理�
    - ダッシュボードの部品・配置を変えたときは、`nr_screenshot` で画面を撮って見た目を確かめる（下の「ダッシュボードの配置」）
 5. ユーザーに、何をしたか・確かめた結果を短く返す
 
+## 環境を準備する（「使えるように準備して」「USB-CAN を使えるようにして」と頼まれたとき）
+
+Node.js が無い PC では MCP のツールが使えない。この節はシェル（PowerShell）だけで進められる。
+
+1. **先に調べる**（ここでは何も入れない）
+   | もの | 要るとき | 調べ方 |
+   |---|---|---|
+   | Node.js 22.9 以上 | いつも | `node -v` |
+   | Python 3.12（64 ビット） | USB-CAN を使うときだけ | `Test-Path "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"`、無ければ `$env:ProgramFiles\Python312\python.exe` |
+   | python-can・libusb-package | USB-CAN を使うときだけ | その python で `-m pip show python-can gs-usb libusb-package` |
+   - `py` コマンドは無い PC がある。`python` は Microsoft Store の案内用のことがある。**Python は上の場所を直接指定する**
+2. **入れるものを一覧（名前・版・理由・コマンド）で見せて、ユーザーの OK を待つ。** 足りているものは入れ直さない。
+   ほかの版の Python や Node.js が入っていても、消したり置き換えたりしない（古い Node.js を上げるときも、先に聞く）
+   ```powershell
+   winget install -e --id OpenJS.NodeJS.LTS
+   winget install -e --id Python.Python.3.12
+   & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m pip install "python-can[gs_usb]" libusb-package
+   ```
+   - Windows の「変更を許可しますか？」は、ユーザーに押してもらう
+   - `winget` が無い・使えない PC では、`docs/GETTING-STARTED.ja.md` の手順（公式サイトのインストーラー）を案内する
+   - Python は 3.12 だけ（exe に入れる部品も 3.12 用）。3.13 以降を入れない
+3. **BusDojo を起動する**：ユーザーに `start.cmd` をダブルクリックしてもらう。頼まれたら `Start-Process .\start.cmd` で別の画面に開く。
+   Node.js を入れた直後は PATH が古いままなので、ダブルクリックしてもらう方が確実。
+   初回は `npm install` で数分かかる。http://127.0.0.1:1880/api/version が返れば起動している
+4. **Node.js を入れた直後は、AI の会話を開き直してもらう**（MCP サーバーも Node.js で動くため）
+5. **USB-CAN・NUCLEO を確かめる**：BusDojo の起動後に Python を入れても、起動し直さなくてよい（数秒ごとに探し直す）。
+   `nr_simulation` を ON にして、④ テスター役の debug か `/dashboard/ecu` に値が出れば、NUCLEO と USB-CAN が双方向で通信できている。
+   実際の CAN バスにフレームが出るので、**先に、実車ではなく机の上の 2 台だけがつながっているかを聞く**。終わったら元の状態に戻す
+   - 「CAN の相手から返事がありません（send: tx full）」：NUCLEO の送った先に返事をする機器がいない。USB-CAN が動いているか・配線・終端抵抗を見る
+   - 「写真タブが USB-CAN を使用中」：BusDojo の画面を写真以外のタブにしてもらう
+6. 入れたもの・確かめたこと・確かめていないことを、短く報告する
+
 ## アプリを一通り作る（ユーザーに「○○を作って」と頼まれたとき）
 
 ユーザーの流れは **GitHub から落とす → AI に頼む → フローとダッシュボード → シミュレーションで確かめる → exe に書き出す → exe を使う**
 （人向けの説明は `docs/GETTING-STARTED.md`（英語）/ `docs/GETTING-STARTED.ja.md`（日本語））。AI は次の順で進める。**どの段でも、決めたこと・確かめたことを短く報告する。**
 
 ### 0. 準備を確かめる
-- `nr_get_flows` が通るか（通らなければ「`start.cmd` をダブルクリックして BusDojo を起動してください」と頼む）
+- `nr_get_flows` が通るか（通らなければ「`start.cmd` をダブルクリックして BusDojo を起動してください」と頼む。Node.js が無いなら上の「環境を準備する」）
 - 「サンプル」タブの説明欄（`info`）を読む（グループ ①〜⑥ の見本・flow の共有・ダッシュボードのページ）
 - 使う機器を決める：機器なしで試すなら **デモバス**（設定ノード `b0d0000000000010`）、USB-CAN なら `b0d0000000000030`（どちらも既にある。作らない）、
   NUCLEO なら `nucleo in` / `nucleo out`（設定ノードは要らない）。CAN の ID・中身（バイトの並び）が分からなければユーザーに聞く
@@ -55,6 +87,7 @@ BusDojo は、CAN（あとで KWP）から取ったデータを変換・処理�
 - `nr_export`（`tabs` に作ったタブの名前、`name` に英数字のファイル名、`title` に表示名）→ `nr_export_status` を `state: done` まで繰り返す
   （数分。初回は Python の用意でさらに数分）。終わると exe が BusDojo の `dist/` に置かれる。その場所と使い方をユーザーに伝える
 - exe は、選んだタブの動きとダッシュボードだけが入る。ダブルクリックで Edge のアプリ表示が開き、いつも通信する（シミュレーションのボタンは無い）
+- NUCLEO・USB-CAN を使う exe は、BusDojo が動いている間は「BusDojo を閉じてください」と出して待つ。exe で実機の通信を確かめるときは、先に BusDojo を閉じてもらう
 - 書き出すのはデプロイ済みのフロー（`nr_update_nodes` はデプロイまでする）
 
 ### ひな形（そのまま使える形。id・名前・位置は変える）

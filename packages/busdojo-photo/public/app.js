@@ -480,4 +480,56 @@ checkFirmwarePrompt();
 fetch('/api/version', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
   const el = document.getElementById('appVersion');
   if (el && v && v.version) el.textContent = `v${v.version}`;
+  if (v && v.dir) document.getElementById('askDir').textContent = v.dir;
 }).catch(() => {});
+
+/* ---------- AI への頼み方 ----------
+ * 例文を変えるときは、README と docs/GETTING-STARTED（どれも日本語・英語）の例文も合わせる */
+const ASK_EXAMPLES = [
+  ['まず試す（機器は要りません）', 'サンプルの ① の Function「エンジンの値に変換」を、説明どおりに埋めて。動いたらダッシュボードで見せて'],
+  ['自分のアプリを作る（○○ を書き換える）', 'CAN の ID ○○ の、○ バイト目から ○○ を取り出して、メーターとグラフに出すアプリを、新しいタブで作って。できたらシミュレーションで確かめて、画面を見せて'],
+  ['USB-CAN・NUCLEO を使えるようにする', 'USB-CAN と NUCLEO を使えるようにして。足りないものを調べて、インストールするものは先に一覧で見せて。私が OK したら入れて、通信できるかも確かめて'],
+  ['うまく動かないとき', 'うまく動かない。原因を調べて、直す前に教えて'],
+  ['つながっているか確かめる', 'BusDojo につながっている？ 使えるツールを教えて'],
+];
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  // クリップボードが使えないブラウザ用
+  const t = document.createElement('textarea');
+  t.value = text;
+  document.getElementById('askDlg').appendChild(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  t.remove();
+  return ok;
+}
+
+(function initAskAi() {
+  const dlg = document.getElementById('askDlg');
+  const status = document.getElementById('askStatus');
+  const list = document.getElementById('askList');
+  const copy = async (text) => { status.textContent = (await copyText(text)) ? 'コピーしました。AI に貼ってください' : 'コピーできませんでした。文字を選んでコピーしてください'; };
+  for (const [title, text] of ASK_EXAMPLES) {
+    const item = document.createElement('div');
+    item.className = 'ask-item';
+    const h = document.createElement('h3');
+    h.textContent = title;
+    const row = document.createElement('div');
+    const p = document.createElement('p');
+    p.textContent = text;
+    const b = document.createElement('button');
+    b.textContent = 'コピー';
+    b.setAttribute('aria-label', `「${title}」の例文をコピー`);
+    b.addEventListener('click', () => copy(text));
+    row.append(p, b);
+    item.append(h, row);
+    list.append(item);
+  }
+  dlg.querySelector('[data-copy="askDir"]').addEventListener('click', () => copy(document.getElementById('askDir').textContent));
+  const close = () => { dlg.hidden = true; };
+  document.getElementById('btnAskAi').addEventListener('click', () => { status.textContent = ''; dlg.hidden = false; });
+  document.getElementById('askClose').addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.hidden) close(); });
+}());

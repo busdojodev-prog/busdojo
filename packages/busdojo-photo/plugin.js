@@ -192,7 +192,7 @@ module.exports = function (RED) {
         const isProbe = probe.bus && id === PROBE_ID && data[0] === 0x42 && data[1] === 0x44;
         if (!isProbe) nucleo.emit('frame', { id, ext: false, rtr: false, dlc: f.rxFrame.dlc, data, ts: now / 1000 });
       }
-      if (f.err && f.err.startsWith('send:')) nucleo.emit('txerror', `NUCLEO: ${f.err}`);
+      if (f.err && f.err.startsWith('send:')) nucleo.emit('txerror', txErrorText(f.err));
       if (f.isTick) {
         fw.lastTickAt = now;
         const s = fw.st;
@@ -211,6 +211,15 @@ module.exports = function (RED) {
       if (stopping) return;
       setTimeout(() => { if (!fw.child) startSerial(); }, RESTART_MS);
     });
+  }
+
+  /**
+   * ファームの送信エラーを、何をすればよいか分かる言葉にする。
+   * tx full：送信の待ちが満杯。CAN は受け手の返事（ACK）が無いと送り終わらないので、ふつうは相手がいないとき
+   */
+  function txErrorText(err) {
+    if (/tx full/.test(err)) return 'CAN の相手から返事がありません（USB-CAN が動いているか・配線・終端抵抗を確認）［send: tx full］';
+    return `NUCLEO: ${err}`;
   }
 
   /** NUCLEO が monitor（電源投入・リセット直後）なら、机上（bench）にして経路テストを 1 回頼む */
@@ -409,7 +418,7 @@ module.exports = function (RED) {
     probe.switching = true;
     try {
       await broker().takeForPhoto(); // Node-RED 側の USB-CAN が閉じるまで待つ
-      const bus = new BridgeBus({ python: findPython(), bitrate: fw.st.bitrate || 500000, channel: 0, log: { warn } });
+      const bus = new BridgeBus({ python: () => findPython(), bitrate: fw.st.bitrate || 500000, channel: 0, log: { warn } });
       bus.on('state', (s) => {
         probe.ready = s.ok === true;
         if (s.ok === false) { probe.status = 'send-failed'; probe.lastError = s.text; }
@@ -561,7 +570,8 @@ module.exports = function (RED) {
     let version = null;
     try { version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version || null; } catch {}
     const b = bundledFirmware();
-    res.json({ version, firmware: b ? b.version : null });
+    res.set('Cache-Control', 'no-store');
+    res.json({ app: 'busdojo', version, firmware: b ? b.version : null, dir: ROOT });
   });
 
   app.get('/api/sim', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(sim().snapshot()); });

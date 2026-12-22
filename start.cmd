@@ -6,6 +6,7 @@ rem Node.js が無い・古いときは、npm install に進む前に止めて�
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js が見つかりません。https://nodejs.org/ から Node.js 22.9 以上を入れて、もう一度 start.cmd を開いてください
+  echo AI に頼むこともできます。このフォルダを AI で開いて「BusDojo を使えるように準備して」と頼んでください
   pause
   exit /b 1
 )

@@ -1,6 +1,6 @@
 {
   "name": "busdojo",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "license": "Apache-2.0",
   "description": "BusDojo: 写真で配線を確かめ、Node-RED で CAN のデータを変換・処理するアプリを組む環境",
